@@ -85,16 +85,17 @@ public class KusabiCliente {
         Minecraft mc = Minecraft.getMinecraft();
         if (mc.player == null) return;
         KusabiExtras.Estado s = estados.get(mc.player.getEntityId());
-        float real = s == null ? 0 : s.quebrada ? 100 : s.postura;
+        float max = KusabiMod.Postura.MAX_JOGADOR;
+        float real = s == null ? 0 : s.quebrada ? max : s.postura;
         barraSuave += (real - barraSuave) * 0.15F;
         if (barraSuave < 0.5F && real == 0) return;
 
         int meio = e.getResolution().getScaledWidth() / 2;
         int y = e.getResolution().getScaledHeight() - 57;
-        int metade = (int) (60 * Math.min(1F, barraSuave / 100F)); // cresce do centro
+        int metade = (int) (60 * Math.min(1F, barraSuave / max)); // cresce do centro
         boolean pisca = s != null && s.quebrada && (System.currentTimeMillis() / 120) % 2 == 0;
         int cor = s != null && s.quebrada ? (pisca ? 0xFFFFFFFF : 0xFFD01818)
-                : barraSuave > 70 ? 0xFFFF6A00 : 0xFFF2B600;
+                : barraSuave > max * 0.7F ? 0xFFFF6A00 : 0xFFF2B600;
         Gui.drawRect(meio - 61, y - 1, meio + 61, y + 5, 0xB0000000);
         Gui.drawRect(meio - metade, y, meio + metade, y + 4, cor);
         Gui.drawRect(meio, y - 2, meio + 1, y + 6, 0xFFFFFFFF);

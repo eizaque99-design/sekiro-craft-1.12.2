@@ -32,8 +32,9 @@ import net.minecraftforge.fml.common.event.FMLInitializationEvent;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
+import net.minecraftforge.fml.common.registry.GameRegistry;
 
-@Mod(modid = KusabiMod.ID, name = "Kusabimaru", version = "0.3")
+@Mod(modid = KusabiMod.ID, name = "Kusabimaru", version = "0.4")
 @Mod.EventBusSubscriber(modid = KusabiMod.ID)
 public class KusabiMod {
     public static final String ID = "kusabi";
@@ -43,7 +44,8 @@ public class KusabiMod {
     static final int ESPERA_NOVO_PARRY = 8;        // evita spam do botao
     static final int INTERVALO_BLOQUEIO = 10;      // evita dano de postura repetido
     static final float POSTURA_PARRY = 35F;
-    static final float POSTURA_POR_DANO = 8F;
+    static final float POSTURA_POR_DANO = 6F;
+    static final float TETO_POR_GOLPE = 60F;        // um golpe nunca quebra sozinho
     static final float MULTIPLICADOR = 2.5F;
 
     public static final Item KUSABIMARU = new ItemKusabimaru();
@@ -52,6 +54,7 @@ public class KusabiMod {
     @Mod.EventHandler
     public void iniciar(FMLInitializationEvent e) {
         KusabiExtras.registrarRede();
+        GameRegistry.registerWorldGenerator(new KusabiMundo(), 10);
         if (e.getSide().isClient()) KusabiCliente.iniciar();
     }
 
@@ -108,11 +111,16 @@ public class KusabiMod {
 
     // ---------------- Postura (reutilizavel por outras armas) ----------------
     public static class Postura {
-        public static final float MAX = 100F;
+        public static final float MAX = 100F;          // mobs
+        public static final float MAX_JOGADOR = 300F;
         public static final int TEMPO_QUEBRADA = 46; // 2,3 s
 
         public static float get(EntityLivingBase ent) {
             return ent.getEntityData().getFloat("postura");
+        }
+
+        public static float max(EntityLivingBase ent) {
+            return ent instanceof EntityPlayer ? MAX_JOGADOR : MAX;
         }
 
         public static boolean quebrada(Entity ent) {
@@ -123,9 +131,9 @@ public class KusabiMod {
 
         public static void somar(EntityLivingBase ent, float valor) {
             if (ent.world.isRemote || quebrada(ent)) return;
-            float nova = Math.min(MAX, get(ent) + valor);
+            float nova = Math.min(max(ent), get(ent) + valor);
             ent.getEntityData().setFloat("postura", nova);
-            if (nova < MAX) return;
+            if (nova < max(ent)) return;
             ent.getEntityData().setInteger("quebrado", TEMPO_QUEBRADA);
             ent.resetActiveHand();
             PotionEffect efeito = new PotionEffect(QUEBRADA, TEMPO_QUEBRADA, 0);
@@ -192,7 +200,7 @@ public class KusabiMod {
         } else {
             som(p, SoundEvents.ITEM_SHIELD_BLOCK, 1F);
             faiscas(p, EnumParticleTypes.SMOKE_NORMAL, 6);
-            Postura.somar(p, e.getAmount() * POSTURA_POR_DANO);
+            Postura.somar(p, Math.min(TETO_POR_GOLPE, e.getAmount() * POSTURA_POR_DANO));
             aviso(p, "Sua postura: " + (int) Postura.get(p));
         }
     }

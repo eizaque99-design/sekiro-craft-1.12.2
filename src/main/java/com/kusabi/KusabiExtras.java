@@ -24,8 +24,8 @@ import net.minecraftforge.fml.relauncher.Side;
 @Mod.EventBusSubscriber(modid = KusabiMod.ID)
 public class KusabiExtras {
     // Ajustes (por tick; 20 ticks = 1 segundo)
-    static final float RECUPERA_NORMAL = 0.10F;     // 2 por segundo
-    static final float RECUPERA_DEFENDENDO = 0.60F; // 12 por segundo
+    static final float RECUPERA_NORMAL = 0.30F;     // 6 por segundo
+    static final float RECUPERA_DEFENDENDO = 1.50F; // 30 por segundo
     static final int PAUSA_APOS_GOLPE = 20;
 
     static SimpleNetworkWrapper rede;
