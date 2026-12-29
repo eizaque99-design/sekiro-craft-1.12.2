@@ -35,6 +35,8 @@ public class KusabiExtras {
         rede.registerMessage(Receber.class, Estado.class, 0, Side.CLIENT);
         rede.registerMessage(KusabiCombo.ReceberClique.class, KusabiCombo.Clique.class, 1, Side.SERVER);
         rede.registerMessage(KusabiCombo.ReceberGolpe.class, KusabiCombo.Golpe.class, 2, Side.CLIENT);
+        rede.registerMessage(KusabiMovimento.ReceberPedido.class, KusabiMovimento.Pedido.class, 3, Side.SERVER);
+        rede.registerMessage(KusabiMovimento.ReceberAviso.class, KusabiMovimento.Aviso.class, 4, Side.CLIENT);
     }
 
     public static class Estado implements IMessage {

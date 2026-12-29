@@ -257,6 +257,21 @@ public class KusabiAnim {
         empurrado = false;
     }
 
+    static boolean atacando(Entity ent) {
+        Anim a = anims.get(ent.getEntityId());
+        return a != null && ent.ticksExisted - a.inicio
+                < KusabiCombo.DURACAO[a.etapa] + SEGURA[a.etapa] + SAIDA;
+    }
+
+    /** As camadas da skin acompanham o corpo. */
+    static void copiarCamadas(ModelPlayer m) {
+        ModelBase.copyModelAngles(m.bipedBody, m.bipedBodyWear);
+        ModelBase.copyModelAngles(m.bipedRightArm, m.bipedRightArmwear);
+        ModelBase.copyModelAngles(m.bipedLeftArm, m.bipedLeftArmwear);
+        ModelBase.copyModelAngles(m.bipedRightLeg, m.bipedRightLegwear);
+        ModelBase.copyModelAngles(m.bipedLeftLeg, m.bipedLeftLegwear);
+    }
+
     public static class ModeloOkami extends ModelPlayer {
         ModeloOkami(boolean bracoFino) {
             super(0F, bracoFino);
@@ -267,7 +282,10 @@ public class KusabiAnim {
                                       float yawCabeca, float pitchCabeca, float escala, Entity ent) {
             super.setRotationAngles(limbSwing, limbSwingAmount, idade, yawCabeca, pitchCabeca, escala, ent);
             Anim a = atualizar(ent, idade);
-            if (a == null) return;
+            if (a == null) {
+                KusabiMovimentoCliente.posar(this, ent, limbSwing, limbSwingAmount);
+                return;
+            }
             float[] p = a.atual;
             float peso = a.peso;
 
@@ -287,12 +305,7 @@ public class KusabiAnim {
             bipedRightLeg.rotateAngleX = mistura(bipedRightLeg.rotateAngleX, p[7], pernas);
             bipedLeftLeg.rotateAngleX = mistura(bipedLeftLeg.rotateAngleX, p[8], pernas);
 
-            // camadas da skin acompanham
-            ModelBase.copyModelAngles(bipedBody, bipedBodyWear);
-            ModelBase.copyModelAngles(bipedRightArm, bipedRightArmwear);
-            ModelBase.copyModelAngles(bipedLeftArm, bipedLeftArmwear);
-            ModelBase.copyModelAngles(bipedRightLeg, bipedRightLegwear);
-            ModelBase.copyModelAngles(bipedLeftLeg, bipedLeftLegwear);
+            copiarCamadas(this);
         }
     }
 }
