@@ -125,7 +125,7 @@ public final class KusabiHabilidades {
         destino.setBoolean(EQUIPADA, origem.getBoolean(EQUIPADA));
     }
 
-    @net.minecraftforge.fml.common.gameevent.SubscribeEvent
+    @net.minecraftforge.fml.common.eventhandler.SubscribeEvent
     public static void tick(net.minecraftforge.fml.common.gameevent.TickEvent.PlayerTickEvent e) {
         if (e.phase != net.minecraftforge.fml.common.gameevent.TickEvent.Phase.END || e.player.world.isRemote
                 || !(e.player instanceof EntityPlayerMP)) return;
