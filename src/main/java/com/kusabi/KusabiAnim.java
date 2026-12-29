@@ -31,7 +31,7 @@ public class KusabiAnim {
     // Cada linha e um quadro. Direcoes em graus: az 0 = frente, 90 = direita; el + = para cima.
     // momento | braco direito az,el | lamina az,el | braco esquerdo az,el |
     // torcao do tronco (rad) | perna direita, esquerda (rad) | giro, inclinacao (graus) | abaixa (blocos)
-    private static final float[][][] GOLPES = {
+    static final float[][][] GOLPES = {
         { // 1: diagonal descendente
             {0.00F,  20, -50,    0,  10,  -20, -80,   0.0F,  0.0F,  0.0F,    0,  0, 0.00F},
             {0.25F, 110,  55,  160,  30,  -30, -20,   0.6F,  0.2F, -0.2F,    0, -8, 0.00F},
@@ -61,31 +61,35 @@ public class KusabiAnim {
             {0.58F,   0, -30,    0,  30,   30, -30,   0.0F, -1.4F,  1.2F,    0, 32, 0.45F},
             {1.00F,   0, -55,    0,  10,   30, -55,   0.0F, -1.4F,  1.2F,    0, 36, 0.48F},
         },
-        { // Lamina Mortal 1: do alto direito para baixo esquerdo
-            {0.00F,  40,  20,   20,  40,   20,  10,   0.2F, -0.2F,  0.2F,    0,  0, 0.00F},
-            {0.40F, 100,  65,  165,  25,   45,  55,   0.8F, -0.5F,  0.5F,    0,-10, 0.12F},
-            {0.60F,   0,   0,  -30,   0,   15,   0,  -0.3F, -0.9F,  0.8F,    0, 20, 0.22F},
-            {1.00F, -60, -45, -120, -10,  -30, -40,  -0.8F, -0.9F,  0.8F,    0, 24, 0.25F},
+        { // Lamina Mortal 1: armada longa e corte do alto direito ao baixo esquerdo
+            {0.00F,  30,   0,   10,  20,   10, -10,   0.1F, -0.2F,  0.2F,    0,   0, 0.00F},
+            {0.25F,  95,  30,  150,  10,   50,  10,   0.7F, -0.4F,  0.4F,    0,  -6, 0.08F},
+            {0.45F, 110,  60,  170,  30,   55,  45,   0.9F, -0.6F,  0.5F,    0, -12, 0.14F},
+            {0.58F,  15,  10,    5,  10,   25,   5,   0.0F, -1.0F,  0.9F,    0,  20, 0.25F},
+            {0.70F, -50, -35,  -95, -20,  -20, -35,  -0.8F, -1.0F,  0.9F,    0,  28, 0.30F},
+            {1.00F, -70, -50, -135, -10,  -35, -45,  -1.0F, -0.9F,  0.8F,    0,  22, 0.26F},
         },
-        { // Lamina Mortal 2: do alto esquerdo para baixo direito, fechando o X
-            {0.00F, -60, -45, -120, -10,  -30, -40,  -0.8F, -0.9F,  0.8F,    0, 24, 0.25F},
-            {0.40F, -70,  60, -160,  20,  -40,  60,  -0.8F, -0.5F,  0.5F,    0,-10, 0.12F},
-            {0.60F,   0,   0,   30,   0,  -15,   0,   0.3F, -1.0F,  0.9F,    0, 22, 0.28F},
-            {1.00F,  70, -45,  130, -10,   20, -40,   0.8F, -1.0F,  0.9F,    0, 26, 0.30F},
+        { // Lamina Mortal 2: do alto esquerdo ao baixo direito, fechando o X
+            {0.00F, -70, -50, -135, -10,  -35, -45,  -1.0F, -0.9F,  0.8F,    0,  22, 0.26F},
+            {0.30F, -75,  20, -150,  20,  -50,  20,  -1.0F, -0.6F,  0.5F,    0,   0, 0.10F},
+            {0.45F, -65,  65, -170,  35,  -45,  60,  -0.9F, -0.6F,  0.5F,    0, -14, 0.14F},
+            {0.58F,  -5,  10,   -5,  15,  -15,   5,   0.0F, -1.1F,  1.0F,    0,  22, 0.28F},
+            {0.70F,  55, -30,   80, -20,   20, -35,   0.8F, -1.1F,  1.0F,    0,  30, 0.34F},
+            {1.00F,  80, -45,  130, -10,   30, -45,   1.0F, -1.0F,  0.9F,    0,  26, 0.30F},
         },
     };
-    private static final float[] SEGURA = {3F, 3F, 2F, 3F, 8F, 1F, 10F}; // ticks parado no fim
+    private static final float[] SEGURA = {3F, 3F, 2F, 3F, 8F, 6F, 10F}; // ticks parado no fim
     private static final float ENTRADA = 2F;  // ticks para sair da pose anterior
     private static final float SAIDA = 6F;    // ticks para voltar ao normal
 
-    private static final class Anim {
+    static final class Anim {
         int etapa, inicio;
         float[] origem;   // pose de onde o golpe partiu (null = pose normal)
         float[] atual;    // ultima pose desenhada
         float peso;
     }
 
-    private static final Map<Integer, Anim> anims = new HashMap<>();
+    static final Map<Integer, Anim> anims = new HashMap<>();
 
     /** Troca apenas o modelo do jogador; o renderizador e suas camadas continuam. */
     static void instalar() {
@@ -111,9 +115,8 @@ public class KusabiAnim {
             nova.inicio = ent.ticksExisted;
             nova.origem = a != null && a.peso > 0.5F ? a.atual : null;
             anims.put(id, nova);
-            if (etapa >= KusabiCombo.MORTAL) KusabiLaminaRastro.criar((EntityPlayer) ent, etapa);
             // pequeno avanco no proprio jogador, com colisao normal do jogo
-            if (ent == mc.player && ent.onGround) {
+            if (ent == mc.player && ent.onGround && etapa < KusabiCombo.MORTAL) {
                 float yaw = ent.rotationYaw * 0.017453292F;
                 double forca = etapa == KusabiCombo.FINAL ? 0.60D : 0.38D;
                 ent.motionX -= MathHelper.sin(yaw) * forca;
@@ -158,6 +161,14 @@ public class KusabiAnim {
             if (ent instanceof EntityPlayer
                     && ent.ticksExisted - par.getValue().inicio < KusabiCombo.DURACAO[par.getValue().etapa]) {
                 ((EntityPlayer) ent).renderYawOffset = ent.rotationYaw; // corpo acompanha o golpe
+                // Lamina Mortal: o avanco vem junto com o corte, depois da armada
+                Anim a = par.getValue();
+                if (ent == mc.player && ent.onGround && a.etapa >= KusabiCombo.MORTAL
+                        && ent.ticksExisted - a.inicio == KusabiCombo.IMPACTO[a.etapa] - 1) {
+                    float yaw = ent.rotationYaw * 0.017453292F;
+                    ent.motionX -= MathHelper.sin(yaw) * 0.9D;
+                    ent.motionZ += MathHelper.cos(yaw) * 0.9D;
+                }
             }
         }
     }
@@ -167,13 +178,25 @@ public class KusabiAnim {
         return x * x * (3F - 2F * x);
     }
 
-    private static float[] pose(float[][] quadros, float t) {
+    static float[] pose(float[][] quadros, float t) {
         int i = 1;
         while (i < quadros.length - 1 && t > quadros[i][0]) i++;
         float[] a = quadros[i - 1], b = quadros[i];
-        float f = suave((t - a[0]) / (b[0] - a[0]));
+        float f = MathHelper.clamp((t - a[0]) / (b[0] - a[0]), 0F, 1F);
         float[] r = new float[a.length - 1];
-        for (int k = 0; k < r.length; k++) r[k] = a[k + 1] + (b[k + 1] - a[k + 1]) * f;
+        // Lamina Mortal: curva continua, sem parar em cada quadro
+        boolean curva = quadros == GOLPES[KusabiCombo.MORTAL] || quadros == GOLPES[KusabiCombo.MORTAL + 1];
+        float[] antes = quadros[Math.max(0, i - 2)], depois = quadros[Math.min(quadros.length - 1, i + 1)];
+        for (int k = 0; k < r.length; k++) {
+            float p1 = a[k + 1], p2 = b[k + 1];
+            if (!curva) {
+                r[k] = p1 + (p2 - p1) * suave(f);
+                continue;
+            }
+            float p0 = antes[k + 1], p3 = depois[k + 1];
+            r[k] = 0.5F * (2F * p1 + (p2 - p0) * f + (2F * p0 - 5F * p1 + 4F * p2 - p3) * f * f
+                    + (3F * p1 - p0 - 3F * p2 + p3) * f * f * f);
+        }
         return r;
     }
 

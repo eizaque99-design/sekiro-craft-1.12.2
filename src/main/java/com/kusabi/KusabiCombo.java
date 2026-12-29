@@ -26,8 +26,8 @@ import net.minecraftforge.fml.common.network.simpleimpl.MessageContext;
 public class KusabiCombo {
     // Uma posicao por golpe (20 ticks = 1 segundo)
     // 1 diagonal desce | 2 diagonal sobe | 3 giro | 4 corte para tras | 5 vertical
-    static final int[] DURACAO = {8, 8, 11, 8, 16, 11, 14};
-    static final int[] IMPACTO = {4, 4, 6, 4, 9, 6, 8};
+    static final int[] DURACAO = {8, 8, 11, 8, 16, 16, 20};
+    static final int[] IMPACTO = {4, 4, 6, 4, 9, 9, 11};
     static final float[] DANO = {1.0F, 1.1F, 1.3F, 1.2F, 2.0F, 1F, 1F};
     static final float[] POSTURA = {8F, 10F, 14F, 12F, 30F, 60F, 60F};
     static final int JANELA_COMBO = 14;   // tempo para continuar depois do golpe
@@ -37,7 +37,9 @@ public class KusabiCombo {
     static final int TOTAL_KUSABI = 5;    // golpes do combo da Kusabimaru
     static final int MORTAL = 5;          // 5 e 6: o X da Lamina Mortal
     static final float DANO_MORTAL = 40F; // por corte
-    static final int RECARGA_MORTAL = 100; // 5 s
+    static final int RECARGA_MORTAL = 100; // 5 s, depois do 2o corte
+    static final int JANELA_MORTAL = 24;   // tempo para clicar o 2o corte
+    static final double ALCANCE_MORTAL = 7.0D;
 
     // ---------------- Rede ----------------
     /** Cliente -> servidor: o jogador clicou. */
@@ -118,12 +120,13 @@ public class KusabiCombo {
         }
         if (mortal) {
             if (p.getCooldownTracker().hasCooldown(KusabiLamina.LAMINA)) return;
-            p.getCooldownTracker().setCooldown(KusabiLamina.LAMINA, RECARGA_MORTAL);
-            comecar(p, MORTAL);
+            boolean segundo = d.getBoolean("mortalPendente") && agora - d.getLong("comboFim") <= JANELA_MORTAL;
+            comecar(p, segundo ? MORTAL + 1 : MORTAL);
             return;
         }
         long parado = agora - d.getLong("comboFim");
         int etapa = parado >= 0 && parado <= JANELA_COMBO ? d.getInteger("comboProxima") : 0;
+        if (etapa >= TOTAL_KUSABI) etapa = 0;
         comecar(p, etapa);
     }
 
@@ -135,8 +138,15 @@ public class KusabiCombo {
         d.setBoolean("comboFeito", false);
         d.setInteger("comboEtapa", etapa);
         d.setLong("comboInicio", p.world.getTotalWorldTime());
+        if (etapa == MORTAL) d.setBoolean("mortalPendente", true);
+        if (etapa == MORTAL + 1) recarregar(p);
         avisarClientes(p, etapa);
         KusabiMod.som(p, SoundEvents.ENTITY_PLAYER_ATTACK_SWEEP, etapa == FINAL ? 0.6F : 1.2F + etapa * 0.15F);
+    }
+
+    private static void recarregar(EntityPlayer p) {
+        p.getEntityData().setBoolean("mortalPendente", false);
+        p.getCooldownTracker().setCooldown(KusabiLamina.LAMINA, RECARGA_MORTAL);
     }
 
     private static void avisarClientes(EntityPlayer p, int etapa) {
@@ -151,7 +161,12 @@ public class KusabiCombo {
         if (e.phase != TickEvent.Phase.END || e.player.world.isRemote) return;
         EntityPlayer p = e.player;
         NBTTagCompound d = p.getEntityData();
-        if (!d.getBoolean("comboAtivo")) return;
+        if (!d.getBoolean("comboAtivo")) {
+            // quem nao deu o 2o corte a tempo tambem entra em recarga
+            if (d.getBoolean("mortalPendente")
+                    && p.world.getTotalWorldTime() - d.getLong("comboFim") > JANELA_MORTAL) recarregar(p);
+            return;
+        }
 
         if (!podeAtacar(p, d.getInteger("comboEtapa"))) { // defesa e postura quebrada tem prioridade
             d.setBoolean("comboAtivo", false);
@@ -168,16 +183,15 @@ public class KusabiCombo {
         if (passou >= DURACAO[etapa] || passou < 0) {
             d.setBoolean("comboAtivo", false);
             d.setLong("comboFim", p.world.getTotalWorldTime());
-            d.setInteger("comboProxima", etapa >= MORTAL ? 0 : (etapa + 1) % TOTAL_KUSABI);
-            if (etapa == MORTAL) comecar(p, MORTAL + 1); // um clique faz os dois cortes
-            else if (etapa < MORTAL && d.getBoolean("comboFila")) comecar(p, d.getInteger("comboProxima"));
+            d.setInteger("comboProxima", etapa == MORTAL ? MORTAL + 1 : etapa > MORTAL ? 0 : (etapa + 1) % TOTAL_KUSABI);
+            if (etapa != MORTAL + 1 && d.getBoolean("comboFila")) comecar(p, d.getInteger("comboProxima"));
         }
     }
 
     /** O giro pega em volta; os outros golpes pegam um arco largo na frente. */
     private static boolean atingivel(EntityPlayer p, EntityLivingBase e, int etapa) {
         if (e == p || e instanceof EntityArmorStand || !e.isEntityAlive()
-                || p.getDistance(e) > (etapa >= MORTAL ? 5.5D : ALCANCE) + e.width / 2 || !p.canEntityBeSeen(e)) return false;
+                || p.getDistance(e) > (etapa >= MORTAL ? ALCANCE_MORTAL : ALCANCE) + e.width / 2 || !p.canEntityBeSeen(e)) return false;
         if (e instanceof IEntityOwnable && ((IEntityOwnable) e).getOwner() == p) return false;
         if (etapa == GIRO) return true;
         Vec3d olhar = p.getLookVec();
@@ -190,7 +204,7 @@ public class KusabiCombo {
         KusabiMod.faiscas(p, EnumParticleTypes.SWEEP_ATTACK, etapa == GIRO ? 4 : 1);
         boolean acertou = false;
         for (EntityLivingBase e : p.world.getEntitiesWithinAABB(EntityLivingBase.class,
-                p.getEntityBoundingBox().grow(etapa >= MORTAL ? 5.5D : ALCANCE))) {
+                p.getEntityBoundingBox().grow(etapa >= MORTAL ? ALCANCE_MORTAL : ALCANCE))) {
             if (atingivel(p, e, etapa)) acertou |= ferir(p, e, etapa);
         }
         if (etapa >= MORTAL) KusabiMod.som(p, SoundEvents.ENTITY_LIGHTNING_IMPACT, 0.6F);
