@@ -210,7 +210,7 @@ public class KusabiExtras {
         }
         p.getEntityData().setBoolean(DADO_PROTESE_ENTREGUE, true);
         p.sendMessage(new net.minecraft.util.text.TextComponentString(
-                "Você recebeu a Prótese Shinobi. Use-a para restaurar seu braço esquerdo."));
+                "Você recebeu a Prótese Shinobi. Use-a para revestir seu braço com a prótese de madeira."));
     }
 
     static boolean podeInstalarProthese(EntityPlayer p) {

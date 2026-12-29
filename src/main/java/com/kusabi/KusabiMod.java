@@ -29,6 +29,7 @@ import net.minecraftforge.event.entity.player.AttackEntityEvent;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.common.event.FMLInitializationEvent;
+import net.minecraftforge.fml.common.event.FMLServerStartingEvent;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
@@ -57,6 +58,11 @@ public class KusabiMod {
         KusabiExtras.registrarRede();
         GameRegistry.registerWorldGenerator(new KusabiMundo(), 10);
         if (e.getSide().isClient()) KusabiCliente.iniciar();
+    }
+
+    @Mod.EventHandler
+    public void registrarComandos(FMLServerStartingEvent e) {
+        e.registerServerCommand(new KusabiComando());
     }
 
     // ---------------- Registro ----------------
@@ -151,7 +157,7 @@ public class KusabiMod {
             player.getEntityData().setBoolean("kusabi_sekiro_protese", true);
             stack.shrink(1);
             KusabiExtras.sincronizarBraco(player);
-            player.sendMessage(new TextComponentString("A Prótese Shinobi foi instalada. Sua segunda mão foi restaurada."));
+            player.sendMessage(new TextComponentString("A Prótese Shinobi foi instalada. Seu braço agora está revestido e a segunda mão está funcional."));
             return new ActionResult<>(EnumActionResult.SUCCESS, stack);
         }
     }

@@ -293,4 +293,80 @@ public class KusabiMundo implements IWorldGenerator {
         }
         return true;
     }
+    /** Gera uma versão fixa e arruinada do Templo Dilapidado para o comando. */
+    public static BlockPos gerarTemploDilapidado(World w, BlockPos referencia) {
+        int x = referencia.getX() - 7;
+        int z = referencia.getZ() - 7;
+        int y = w.getHeight(referencia).getY() - 1;
+        BlockPos b = new BlockPos(x, y, z);
+
+        IBlockState pedraRuim = Blocks.STONEBRICK.getDefaultState()
+                .withProperty(BlockStoneBrick.VARIANT, BlockStoneBrick.EnumType.CRACKED);
+        IBlockState pedraMusgo = Blocks.STONEBRICK.getDefaultState()
+                .withProperty(BlockStoneBrick.VARIANT, BlockStoneBrick.EnumType.MOSSY);
+
+        // Piso de pedra e fundação irregular.
+        for (int xx = 1; xx <= 13; xx++) for (int zz = 1; zz <= 13; zz++) {
+            IBlockState piso = ((xx + zz) % 5 == 0) ? pedraMusgo : PEDRA;
+            por(w, b, xx, 0, zz, piso);
+        }
+        for (int xx = 0; xx <= 14; xx++) for (int zz = 0; zz <= 14; zz++) {
+            if (xx == 0 || xx == 14 || zz == 0 || zz == 14)
+                por(w, b, xx, -1, zz, Blocks.COBBLESTONE.getDefaultState());
+        }
+
+        // Paredes quebradas, com grandes aberturas e alturas assimétricas.
+        for (int yy = 1; yy <= 5; yy++) {
+            for (int xx = 1; xx <= 13; xx++) {
+                if (xx <= 4 || xx >= 10 || yy <= 2)
+                    if (!(xx >= 6 && xx <= 8 && yy <= 3))
+                        por(w, b, xx, yy, 1, yy == 1 ? pedraMusgo : pedraRuim);
+                if (xx <= 3 || xx >= 11)
+                    por(w, b, xx, yy, 13, yy % 2 == 0 ? pedraMusgo : PEDRA);
+            }
+            for (int zz = 2; zz <= 12; zz++) {
+                if (zz <= 5 || zz >= 10)
+                    por(w, b, 1, yy, zz, pedraRuim);
+                if (zz <= 4 || zz >= 9)
+                    por(w, b, 13, yy, zz, pedraMusgo);
+            }
+        }
+
+        // Colunas de madeira envelhecida e vigas parcialmente desabadas.
+        for (int yy = 1; yy <= 6; yy++) {
+            por(w, b, 3, yy, 3, TRONCO);
+            por(w, b, 11, yy, 3, TRONCO);
+            por(w, b, 3, yy, 11, TRONCO);
+            if (yy <= 3) por(w, b, 11, yy, 11, TRONCO);
+        }
+        for (int xx = 3; xx <= 11; xx++) {
+            if (xx != 7) por(w, b, xx, 6, 3, TRONCO);
+            if (xx <= 8) por(w, b, xx, 5, 11, TRONCO);
+        }
+        for (int zz = 3; zz <= 11; zz += 2) {
+            por(w, b, 3, 7, zz, TRONCO);
+            if (zz <= 7) por(w, b, 11, 6, zz, TRONCO);
+        }
+
+        // Telhado incompleto: telhas e madeira caídas, sem fechar o salão.
+        for (int xx = 4; xx <= 10; xx++) {
+            if (xx != 6 && xx != 9) por(w, b, xx, 7, 4, LAJE);
+            if (xx <= 8) por(w, b, xx, 6, 10, LAJE);
+        }
+        for (int zz = 4; zz <= 9; zz++) {
+            if (zz != 6) por(w, b, 5, 8, zz, LAJE);
+            if (zz <= 7) por(w, b, 9, 7, zz, LAJE);
+        }
+
+        // Altar simples ao fundo, lanternas e área livre central para o Escultor.
+        for (int xx = 5; xx <= 9; xx++) por(w, b, xx, 1, 10, MADEIRA);
+        por(w, b, 7, 2, 10, Blocks.GLOWSTONE.getDefaultState());
+        lanterna(w, b, 2, 12);
+        lanterna(w, b, 12, 12);
+        por(w, b, 7, 1, 7, MADEIRA);
+        por(w, b, 7, 2, 7, Blocks.CARPET.getDefaultState());
+
+        return b.add(7, 1, 7);
+    }
+
 }

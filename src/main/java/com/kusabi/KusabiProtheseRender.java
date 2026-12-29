@@ -27,9 +27,9 @@ public class KusabiProtheseRender implements LayerRenderer<EntityPlayer> {
         ModelPlayer corpo = (ModelPlayer) render.getMainModel();
         net.minecraft.client.Minecraft.getMinecraft().getTextureManager().bindTexture(TEXTURA);
         GlStateManager.pushMatrix();
+        // A prótese cobre o braço inteiro: o braço vanilla continua existindo
+        // para animações e uso da mão, mas fica visualmente revestido de madeira.
         corpo.bipedLeftArm.postRender(scale);
-        // O antebraço começa abaixo do braço superior dividido pelo modelo do Kusabi.
-        GlStateManager.translate(0F, 4F * scale, 0F);
         modelo.render(scale);
         GlStateManager.popMatrix();
     }
@@ -39,32 +39,42 @@ public class KusabiProtheseRender implements LayerRenderer<EntityPlayer> {
 
     private static final class Modelo extends ModelBase {
         private final ModelRenderer madeira;
-        private final ModelRenderer aroSuperior;
-        private final ModelRenderer aroInferior;
-        private final ModelRenderer encaixe;
-        private final ModelRenderer dedos;
+        private final ModelRenderer aroOmbro;
+        private final ModelRenderer aroCotovelo;
+        private final ModelRenderer aroPulso;
+        private final ModelRenderer encaixeMao;
+        private final ModelRenderer palma;
 
         Modelo() {
             textureWidth = 32;
             textureHeight = 32;
+
+            // Revestimento principal: acompanha todo o braço esquerdo do modelo.
             madeira = new ModelRenderer(this, 0, 0);
-            madeira.addBox(-1F, 0F, -2F, 4, 6, 4);
-            aroSuperior = new ModelRenderer(this, 0, 12);
-            aroSuperior.addBox(-1.2F, 0.4F, -2.2F, 4, 1, 4);
-            aroInferior = new ModelRenderer(this, 0, 19);
-            aroInferior.addBox(-1.2F, 4.8F, -2.2F, 4, 1, 4);
-            encaixe = new ModelRenderer(this, 18, 0);
-            encaixe.addBox(-0.5F, 5.7F, -1.5F, 3, 2, 3);
-            dedos = new ModelRenderer(this, 18, 8);
-            dedos.addBox(-0.5F, 7.2F, -1.5F, 3, 2, 3);
+            madeira.addBox(-1.15F, -2.15F, -2.15F, 4, 12, 4);
+
+            // Aros metálicos/adornos que caracterizam a Prótese Shinobi.
+            aroOmbro = new ModelRenderer(this, 32, 0);
+            aroOmbro.addBox(-1.35F, -1.8F, -2.35F, 4, 1, 4);
+            aroCotovelo = new ModelRenderer(this, 32, 8);
+            aroCotovelo.addBox(-1.35F, 3.2F, -2.35F, 4, 1, 4);
+            aroPulso = new ModelRenderer(this, 32, 16);
+            aroPulso.addBox(-1.35F, 8.0F, -2.35F, 4, 1, 4);
+
+            encaixeMao = new ModelRenderer(this, 48, 0);
+            encaixeMao.addBox(-1.0F, 9.0F, -1.9F, 3, 2, 3);
+            palma = new ModelRenderer(this, 48, 12);
+            palma.addBox(-1.0F, 10.5F, -1.9F, 3, 2, 3);
         }
 
         void render(float scale) {
             madeira.render(scale);
-            aroSuperior.render(scale);
-            aroInferior.render(scale);
-            encaixe.render(scale);
-            dedos.render(scale);
+            aroOmbro.render(scale);
+            aroCotovelo.render(scale);
+            aroPulso.render(scale);
+            encaixeMao.render(scale);
+            palma.render(scale);
         }
     }
+
 }
