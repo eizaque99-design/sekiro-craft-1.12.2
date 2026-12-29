@@ -1,9 +1,6 @@
 package com.kusabi;
 
 import io.netty.buffer.ByteBuf;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiButton;
-import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
@@ -75,11 +72,8 @@ public final class KusabiHabilidades {
             p.sendMessage(new TextComponentString("A Mortal Blade precisa estar desbloqueada e equipada na árvore de habilidades."));
             return;
         }
-        if (d.getBoolean(TROCA_ATIVA)) {
-            restaurar(p);
-            p.sendMessage(new TextComponentString("Kusabimaru em mãos."));
-            return;
-        }
+        // Uma segunda solicitação não cancela a técnica nem devolve a espada no meio do combo.
+        if (d.getBoolean(TROCA_ATIVA)) return;
         if (p.getCooldownTracker().hasCooldown(KusabiLamina.LAMINA)) {
             p.sendMessage(new TextComponentString("A Mortal Blade ainda está em recarga."));
             return;
@@ -158,33 +152,4 @@ public final class KusabiHabilidades {
         d.removeTag(TROCA_ORIGINAL);
     }
 
-    public static void abrirArvore() {
-        Minecraft.getMinecraft().displayGuiScreen(new TelaArvore());
-    }
-
-    public static class TelaArvore extends GuiScreen {
-        private GuiButton desbloquear;
-        private GuiButton equipar;
-        @Override public void initGui() {
-            int x = width / 2 - 100;
-            buttonList.clear();
-            desbloquear = new GuiButton(0, x, height / 2 + 8, 200, 20, "Desbloquear — 5 níveis");
-            equipar = new GuiButton(1, x, height / 2 + 34, 200, 20, "Equipar Mortal Blade");
-            buttonList.add(desbloquear);
-            buttonList.add(equipar);
-        }
-        @Override public void drawScreen(int mouseX, int mouseY, float partialTicks) {
-            drawDefaultBackground();
-            drawCenteredString(fontRenderer, "ÁRVORE DE HABILIDADES", width / 2, height / 2 - 65, 0xFFFFFF);
-            drawCenteredString(fontRenderer, "Técnica especial: Mortal Blade", width / 2, height / 2 - 40, 0xD96A72);
-            drawCenteredString(fontRenderer, "Desbloqueio: 5 níveis de experiência", width / 2, height / 2 - 20, 0xAAAAAA);
-            drawCenteredString(fontRenderer, "Ativação: RMB + LMB | Segundo golpe: LMB novamente", width / 2, height / 2 - 7, 0xAAAAAA);
-            drawCenteredString(fontRenderer, "Recarga: 15 segundos", width / 2, height / 2 + 7, 0xAAAAAA);
-            super.drawScreen(mouseX, mouseY, partialTicks);
-        }
-        @Override protected void actionPerformed(GuiButton button) {
-            if (KusabiExtras.rede != null) KusabiExtras.rede.sendToServer(new Acao(button.id));
-        }
-        @Override public boolean doesGuiPauseGame() { return false; }
-    }
 }

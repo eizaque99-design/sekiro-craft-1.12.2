@@ -10,6 +10,9 @@ import java.util.Set;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.entity.EntityPlayerSP;
 import net.minecraft.client.gui.Gui;
+import net.minecraft.client.gui.GuiButton;
+import net.minecraft.client.gui.GuiScreen;
+import net.minecraft.client.gui.inventory.GuiInventory;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.OpenGlHelper;
 import net.minecraft.client.renderer.entity.RenderManager;
@@ -21,6 +24,7 @@ import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.util.MouseHelper;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
+import net.minecraftforge.client.event.GuiScreenEvent;
 import net.minecraftforge.client.event.RenderGameOverlayEvent;
 import net.minecraftforge.client.event.RenderLivingEvent;
 import net.minecraftforge.fml.client.registry.ClientRegistry;
@@ -252,7 +256,82 @@ public class KusabiCliente {
         if (e.phase != TickEvent.Phase.END) return;
         Minecraft mc = Minecraft.getMinecraft();
         if (mc.player == null || mc.world == null || mc.currentScreen != null) return;
-        while (teclaArvore != null && teclaArvore.isPressed()) KusabiHabilidades.abrirArvore();
+        while (teclaArvore != null && teclaArvore.isPressed()) abrirArvore();
+    }
+
+
+    // Aba de habilidades integrada à tela do inventário vanilla.
+    private static final int BOTAO_ABA_HABILIDADES = 18765;
+
+    static void abrirArvore() {
+        Minecraft.getMinecraft().displayGuiScreen(new TelaHabilidades());
+    }
+
+    @SubscribeEvent
+    public static void abaInventario(GuiScreenEvent.InitGuiEvent.Post e) {
+        if (!(e.getGui() instanceof GuiInventory)) return;
+        int x = e.getGui().width / 2 + 10;
+        int y = e.getGui().height / 2 - 78;
+        e.getButtonList().add(new GuiButton(BOTAO_ABA_HABILIDADES, x, y, 72, 20, "Habilidades"));
+    }
+
+    @SubscribeEvent
+    public static void clicarAbaInventario(GuiScreenEvent.ActionPerformedEvent.Post e) {
+        if (e.getGui() instanceof GuiInventory && e.getButton().id == BOTAO_ABA_HABILIDADES) {
+            abrirArvore();
+        }
+    }
+
+    private static class TelaHabilidades extends GuiScreen {
+        private static final int DESBLOQUEAR = 0;
+        private static final int EQUIPAR = 1;
+
+        @Override
+        public void initGui() {
+            buttonList.clear();
+            int cx = width / 2;
+            int base = height / 2;
+            buttonList.add(new GuiButton(DESBLOQUEAR, cx - 105, base + 76, 210, 20,
+                    "Desbloquear habilidade (5 níveis)"));
+            buttonList.add(new GuiButton(EQUIPAR, cx - 105, base + 100, 210, 20,
+                    "Equipar Fushigiri no slot"));
+        }
+
+        @Override
+        public void drawScreen(int mouseX, int mouseY, float partialTicks) {
+            drawDefaultBackground();
+            int cx = width / 2;
+            int top = Math.max(8, height / 2 - 112);
+            drawCenteredString(fontRenderer, "SHINOBI — ÁRVORE DE HABILIDADES", cx, top, 0xE8E2D8);
+            drawCenteredString(fontRenderer, "CAMINHO DA LÂMINA", cx, top + 20, 0xB8A18A);
+
+            // Linha visual da árvore: nó principal ligado ao nó da técnica.
+            Gui.drawRect(cx - 1, top + 47, cx + 1, top + 91, 0xFF766052);
+            Gui.drawRect(cx - 5, top + 39, cx + 5, top + 49, 0xFFB9A28A);
+            Gui.drawRect(cx - 7, top + 75, cx + 7, top + 89, 0xFF8F252B);
+            drawCenteredString(fontRenderer, "Fundamentos do combate", cx, top + 33, 0xCFCFCF);
+            drawCenteredString(fontRenderer, "MORTAL BLADE", cx, top + 58, 0xFFF0D5C0);
+            drawCenteredString(fontRenderer, "FUSHIGIRI — segundo corte", cx, top + 91, 0xFFD36B70);
+
+            // Slot dedicado, separado dos espaços normais da hotbar.
+            int sx = cx - 90;
+            int sy = top + 117;
+            Gui.drawRect(sx, sy, sx + 180, sy + 37, 0xCC171313);
+            Gui.drawRect(sx, sy, sx + 180, sy + 1, 0xFF8F252B);
+            Gui.drawRect(sx, sy + 36, sx + 180, sy + 37, 0xFF8F252B);
+            drawString(fontRenderer, "SLOT DE HABILIDADE", sx + 7, sy + 5, 0xFFB9A28A);
+            drawString(fontRenderer, "[ I ]  Fushigiri / Mortal Blade", sx + 7, sy + 19, 0xFFF0E5DC);
+            drawCenteredString(fontRenderer, "RMB + LMB: Mortal Draw  |  LMB novamente: Fushigiri", cx, top + 161, 0xFFBDBDBD);
+            drawCenteredString(fontRenderer, "Recarga: 15 segundos  •  Custo de uso: nenhum", cx, top + 174, 0xFFAAAAAA);
+            super.drawScreen(mouseX, mouseY, partialTicks);
+        }
+
+        @Override
+        protected void actionPerformed(GuiButton button) {
+            if (KusabiExtras.rede != null) KusabiExtras.rede.sendToServer(new KusabiHabilidades.Acao(button.id));
+        }
+
+        @Override public boolean doesGuiPauseGame() { return false; }
     }
 
     @SubscribeEvent
