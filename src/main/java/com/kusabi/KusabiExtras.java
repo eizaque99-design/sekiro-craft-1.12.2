@@ -150,18 +150,35 @@ public class KusabiExtras {
     }
 
 
-    /** Apos perder o antebraco, o jogador nao pode equipar nem usar a mao secundaria. */
+    /**
+     * Sem o antebraco, a mao secundaria fica indisponivel. Se algum caminho do
+     * inventario ainda conseguir colocar um item nela, devolvemos o proprio
+     * ItemStack ao inventario (sem reconstruir a pilha e sem perder NBT).
+     */
     private static void bloquearSegundaMao(EntityPlayer p) {
-        if (p.getEntityData().getBoolean("kusabi_sekiro_braco")
-                && !p.inventory.offHandInventory.get(0).isEmpty()) {
-            p.inventory.offHandInventory.set(0, ItemStack.EMPTY);
+        if (!p.getEntityData().getBoolean(DADO_BRACO)
+                || p.getEntityData().getBoolean(DADO_PROTESE)) return;
+
+        ItemStack stack = p.inventory.offHandInventory.get(0);
+        if (stack.isEmpty()) return;
+
+        // Retira primeiro da mao secundaria para que exista apenas uma copia.
+        p.inventory.offHandInventory.set(0, ItemStack.EMPTY);
+
+        // O metodo insere o proprio stack e reduz sua quantidade conforme couber.
+        // Se houver espaço parcial ou nenhum espaço, o restante continua no stack.
+        boolean inserido = p.inventory.addItemStackToInventory(stack);
+        if (!inserido && !stack.isEmpty()) {
+            // O drop é o fallback vanilla para o restante que não coube.
+            p.dropItem(stack, false);
         }
     }
 
     @SubscribeEvent
     public static void impedirUsoDaSegundaMao(PlayerInteractEvent e) {
         EntityPlayer p = e.getEntityPlayer();
-        if (!p.world.isRemote && p.getEntityData().getBoolean("kusabi_sekiro_braco")
+        if (!p.world.isRemote && p.getEntityData().getBoolean(DADO_BRACO)
+                && !p.getEntityData().getBoolean(DADO_PROTESE)
                 && e.getHand() == EnumHand.OFF_HAND) {
             e.setCanceled(true);
         }
@@ -170,6 +187,7 @@ public class KusabiExtras {
     // ---------------- Consequencia permanente: SEKIRO ----------------
     private static final String DADO_BRACO = "kusabi_sekiro_braco";
     private static final String DADO_PENDENTE = "kusabi_sekiro_pendente";
+    private static final String DADO_PROTESE = "kusabi_sekiro_protese";
 
     /** Pacote visual: informa todos os clientes que estao vendo este jogador. */
     public static class BracoEstado implements IMessage {
