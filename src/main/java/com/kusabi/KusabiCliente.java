@@ -43,7 +43,12 @@ public class KusabiCliente {
     private static long ultimoQuadro;
     private static KeyBinding teclaTravar, teclaTrocar;
 
+    static EntityLivingBase alvoTravado() {
+        return alvo;
+    }
+
     static void iniciar() {
+        KusabiAnim.instalar();
         teclaTravar = new KeyBinding("key.kusabi.travar", Keyboard.KEY_R, "key.categories.kusabi");
         teclaTrocar = new KeyBinding("key.kusabi.trocar", Keyboard.KEY_V, "key.categories.kusabi");
         ClientRegistry.registerKeyBinding(teclaTravar);

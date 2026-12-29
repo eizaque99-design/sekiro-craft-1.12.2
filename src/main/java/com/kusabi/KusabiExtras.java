@@ -33,6 +33,8 @@ public class KusabiExtras {
     static void registrarRede() {
         rede = NetworkRegistry.INSTANCE.newSimpleChannel(KusabiMod.ID);
         rede.registerMessage(Receber.class, Estado.class, 0, Side.CLIENT);
+        rede.registerMessage(KusabiCombo.ReceberClique.class, KusabiCombo.Clique.class, 1, Side.SERVER);
+        rede.registerMessage(KusabiCombo.ReceberGolpe.class, KusabiCombo.Golpe.class, 2, Side.CLIENT);
     }
 
     public static class Estado implements IMessage {
