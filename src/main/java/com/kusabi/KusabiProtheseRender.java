@@ -50,13 +50,13 @@ public class KusabiProtheseRender implements LayerRenderer<EntityPlayer> {
             madeira = new ModelRenderer(this, 0, 0);
             madeira.addBox(-1F, 0F, -2F, 4, 6, 4);
             aroSuperior = new ModelRenderer(this, 0, 12);
-            aroSuperior.addBox(-1.2F, 0.4F, -2.2F, 4.4F, 1F, 4.4F);
+            aroSuperior.addBox(-1.2F, 0.4F, -2.2F, 4, 1, 4);
             aroInferior = new ModelRenderer(this, 0, 19);
-            aroInferior.addBox(-1.2F, 4.8F, -2.2F, 4.4F, 1F, 4.4F);
+            aroInferior.addBox(-1.2F, 4.8F, -2.2F, 4, 1, 4);
             encaixe = new ModelRenderer(this, 18, 0);
-            encaixe.addBox(-0.5F, 5.7F, -1.5F, 3F, 2F, 3F);
+            encaixe.addBox(-0.5F, 5.7F, -1.5F, 3, 2, 3);
             dedos = new ModelRenderer(this, 18, 8);
-            dedos.addBox(-0.5F, 7.2F, -1.5F, 3F, 2F, 3F);
+            dedos.addBox(-0.5F, 7.2F, -1.5F, 3, 2, 3);
         }
 
         void render(float scale) {
