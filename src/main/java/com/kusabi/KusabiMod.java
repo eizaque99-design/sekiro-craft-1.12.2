@@ -34,7 +34,7 @@ import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 import net.minecraftforge.fml.common.registry.GameRegistry;
 
-@Mod(modid = KusabiMod.ID, name = "Kusabimaru", version = "0.7")
+@Mod(modid = KusabiMod.ID, name = "Kusabimaru", version = "0.8")
 @Mod.EventBusSubscriber(modid = KusabiMod.ID)
 public class KusabiMod {
     public static final String ID = "kusabi";
@@ -86,6 +86,19 @@ public class KusabiMod {
             addPropertyOverride(new ResourceLocation("blocking"), (stack, world, ent) ->
                     ent != null && ent.isHandActive() && ent.getActiveItemStack() == stack ? 1F : 0F);
         }
+
+        // Durabilidade infinita (tambem conserta espadas ja usadas)
+        @Override
+        public int getDamage(ItemStack stack) { return 0; }
+
+        @Override
+        public void setDamage(ItemStack stack, int damage) { super.setDamage(stack, 0); }
+
+        @Override
+        public boolean isDamageable() { return false; }
+
+        @Override
+        public boolean showDurabilityBar(ItemStack stack) { return false; }
 
         @Override
         public EnumAction getItemUseAction(ItemStack stack) { return EnumAction.BLOCK; }

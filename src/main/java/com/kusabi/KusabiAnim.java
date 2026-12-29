@@ -61,8 +61,20 @@ public class KusabiAnim {
             {0.58F,   0, -30,    0,  30,   30, -30,   0.0F, -1.4F,  1.2F,    0, 32, 0.45F},
             {1.00F,   0, -55,    0,  10,   30, -55,   0.0F, -1.4F,  1.2F,    0, 36, 0.48F},
         },
+        { // Lamina Mortal 1: do alto direito para baixo esquerdo
+            {0.00F,  40,  20,   20,  40,   20,  10,   0.2F, -0.2F,  0.2F,    0,  0, 0.00F},
+            {0.40F, 100,  65,  165,  25,   45,  55,   0.8F, -0.5F,  0.5F,    0,-10, 0.12F},
+            {0.60F,   0,   0,  -30,   0,   15,   0,  -0.3F, -0.9F,  0.8F,    0, 20, 0.22F},
+            {1.00F, -60, -45, -120, -10,  -30, -40,  -0.8F, -0.9F,  0.8F,    0, 24, 0.25F},
+        },
+        { // Lamina Mortal 2: do alto esquerdo para baixo direito, fechando o X
+            {0.00F, -60, -45, -120, -10,  -30, -40,  -0.8F, -0.9F,  0.8F,    0, 24, 0.25F},
+            {0.40F, -70,  60, -160,  20,  -40,  60,  -0.8F, -0.5F,  0.5F,    0,-10, 0.12F},
+            {0.60F,   0,   0,   30,   0,  -15,   0,   0.3F, -1.0F,  0.9F,    0, 22, 0.28F},
+            {1.00F,  70, -45,  130, -10,   20, -40,   0.8F, -1.0F,  0.9F,    0, 26, 0.30F},
+        },
     };
-    private static final float[] SEGURA = {3F, 3F, 2F, 3F, 8F}; // ticks parado no fim
+    private static final float[] SEGURA = {3F, 3F, 2F, 3F, 8F, 1F, 10F}; // ticks parado no fim
     private static final float ENTRADA = 2F;  // ticks para sair da pose anterior
     private static final float SAIDA = 6F;    // ticks para voltar ao normal
 
@@ -99,6 +111,7 @@ public class KusabiAnim {
             nova.inicio = ent.ticksExisted;
             nova.origem = a != null && a.peso > 0.5F ? a.atual : null;
             anims.put(id, nova);
+            if (etapa >= KusabiCombo.MORTAL) KusabiLaminaRastro.criar((EntityPlayer) ent, etapa);
             // pequeno avanco no proprio jogador, com colisao normal do jogo
             if (ent == mc.player && ent.onGround) {
                 float yaw = ent.rotationYaw * 0.017453292F;
@@ -115,7 +128,8 @@ public class KusabiAnim {
         EntityPlayerSP p = mc.player;
         if (p == null || mc.currentScreen != null || !e.isButtonstate() || p.isSpectator()
                 || e.getButton() != mc.gameSettings.keyBindAttack.getKeyCode() + 100
-                || p.getHeldItemMainhand().getItem() != KusabiMod.KUSABIMARU) return;
+                || (p.getHeldItemMainhand().getItem() != KusabiMod.KUSABIMARU
+                && p.getHeldItemMainhand().getItem() != KusabiLamina.LAMINA)) return;
         RayTraceResult mira = mc.objectMouseOver;
         int alvo = -1;
         if (mira != null) {
@@ -300,7 +314,7 @@ public class KusabiAnim {
             apontar(bipedLeftArm, direcao(p[4], p[5]), direcao(0F, 0F), peso);
 
             // no giro e no final as pernas sempre fazem a base
-            boolean base = a.etapa == KusabiCombo.GIRO || a.etapa == KusabiCombo.FINAL;
+            boolean base = a.etapa == KusabiCombo.GIRO || a.etapa >= KusabiCombo.FINAL;
             float pernas = base ? peso : peso * (1F - Math.min(1F, limbSwingAmount * 2F));
             bipedRightLeg.rotateAngleX = mistura(bipedRightLeg.rotateAngleX, p[7], pernas);
             bipedLeftLeg.rotateAngleX = mistura(bipedLeftLeg.rotateAngleX, p[8], pernas);

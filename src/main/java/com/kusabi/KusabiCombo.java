@@ -26,14 +26,18 @@ import net.minecraftforge.fml.common.network.simpleimpl.MessageContext;
 public class KusabiCombo {
     // Uma posicao por golpe (20 ticks = 1 segundo)
     // 1 diagonal desce | 2 diagonal sobe | 3 giro | 4 corte para tras | 5 vertical
-    static final int[] DURACAO = {8, 8, 11, 8, 16};
-    static final int[] IMPACTO = {4, 4, 6, 4, 9};
-    static final float[] DANO = {1.0F, 1.1F, 1.3F, 1.2F, 2.0F};
-    static final float[] POSTURA = {8F, 10F, 14F, 12F, 30F};
+    static final int[] DURACAO = {8, 8, 11, 8, 16, 11, 14};
+    static final int[] IMPACTO = {4, 4, 6, 4, 9, 6, 8};
+    static final float[] DANO = {1.0F, 1.1F, 1.3F, 1.2F, 2.0F, 1F, 1F};
+    static final float[] POSTURA = {8F, 10F, 14F, 12F, 30F, 60F, 60F};
     static final int JANELA_COMBO = 14;   // tempo para continuar depois do golpe
     static final double ALCANCE = 4.2D;
     static final int GIRO = 2;            // 3o ataque: acerta em volta
     static final int FINAL = 4;
+    static final int TOTAL_KUSABI = 5;    // golpes do combo da Kusabimaru
+    static final int MORTAL = 5;          // 5 e 6: o X da Lamina Mortal
+    static final float DANO_MORTAL = 40F; // por corte
+    static final int RECARGA_MORTAL = 100; // 5 s
 
     // ---------------- Rede ----------------
     /** Cliente -> servidor: o jogador clicou. */
@@ -94,20 +98,28 @@ public class KusabiCombo {
     }
 
     // ---------------- Logica ----------------
-    static boolean podeAtacar(EntityPlayer p) {
+    static boolean podeAtacar(EntityPlayer p, int etapa) {
         return p.isEntityAlive() && !p.isSpectator() && !p.isHandActive()
-                && p.getHeldItemMainhand().getItem() == KusabiMod.KUSABIMARU
+                && p.getHeldItemMainhand().getItem()
+                        == (etapa >= MORTAL ? KusabiLamina.LAMINA : KusabiMod.KUSABIMARU)
                 && !KusabiMod.Postura.quebrada(p);
     }
 
     static void clicar(EntityPlayerMP p, int alvo) {
-        if (!podeAtacar(p)) return;
+        boolean mortal = p.getHeldItemMainhand().getItem() == KusabiLamina.LAMINA;
+        if (!podeAtacar(p, mortal ? MORTAL : 0)) return;
         NBTTagCompound d = p.getEntityData();
         d.setInteger("comboAlvo", alvo);
         long agora = p.world.getTotalWorldTime();
         if (d.getBoolean("comboAtivo")) {
             // guarda no maximo um clique para o proximo golpe
             if (agora - d.getLong("comboInicio") >= 1) d.setBoolean("comboFila", true);
+            return;
+        }
+        if (mortal) {
+            if (p.getCooldownTracker().hasCooldown(KusabiLamina.LAMINA)) return;
+            p.getCooldownTracker().setCooldown(KusabiLamina.LAMINA, RECARGA_MORTAL);
+            comecar(p, MORTAL);
             return;
         }
         long parado = agora - d.getLong("comboFim");
@@ -141,7 +153,7 @@ public class KusabiCombo {
         NBTTagCompound d = p.getEntityData();
         if (!d.getBoolean("comboAtivo")) return;
 
-        if (!podeAtacar(p)) { // defesa e postura quebrada tem prioridade
+        if (!podeAtacar(p, d.getInteger("comboEtapa"))) { // defesa e postura quebrada tem prioridade
             d.setBoolean("comboAtivo", false);
             d.setInteger("comboProxima", 0);
             avisarClientes(p, -1);
@@ -156,15 +168,16 @@ public class KusabiCombo {
         if (passou >= DURACAO[etapa] || passou < 0) {
             d.setBoolean("comboAtivo", false);
             d.setLong("comboFim", p.world.getTotalWorldTime());
-            d.setInteger("comboProxima", (etapa + 1) % DURACAO.length);
-            if (d.getBoolean("comboFila")) comecar(p, d.getInteger("comboProxima"));
+            d.setInteger("comboProxima", etapa >= MORTAL ? 0 : (etapa + 1) % TOTAL_KUSABI);
+            if (etapa == MORTAL) comecar(p, MORTAL + 1); // um clique faz os dois cortes
+            else if (etapa < MORTAL && d.getBoolean("comboFila")) comecar(p, d.getInteger("comboProxima"));
         }
     }
 
     /** O giro pega em volta; os outros golpes pegam um arco largo na frente. */
     private static boolean atingivel(EntityPlayer p, EntityLivingBase e, int etapa) {
         if (e == p || e instanceof EntityArmorStand || !e.isEntityAlive()
-                || p.getDistance(e) > ALCANCE + e.width / 2 || !p.canEntityBeSeen(e)) return false;
+                || p.getDistance(e) > (etapa >= MORTAL ? 5.5D : ALCANCE) + e.width / 2 || !p.canEntityBeSeen(e)) return false;
         if (e instanceof IEntityOwnable && ((IEntityOwnable) e).getOwner() == p) return false;
         if (etapa == GIRO) return true;
         Vec3d olhar = p.getLookVec();
@@ -177,9 +190,10 @@ public class KusabiCombo {
         KusabiMod.faiscas(p, EnumParticleTypes.SWEEP_ATTACK, etapa == GIRO ? 4 : 1);
         boolean acertou = false;
         for (EntityLivingBase e : p.world.getEntitiesWithinAABB(EntityLivingBase.class,
-                p.getEntityBoundingBox().grow(ALCANCE))) {
+                p.getEntityBoundingBox().grow(etapa >= MORTAL ? 5.5D : ALCANCE))) {
             if (atingivel(p, e, etapa)) acertou |= ferir(p, e, etapa);
         }
+        if (etapa >= MORTAL) KusabiMod.som(p, SoundEvents.ENTITY_LIGHTNING_IMPACT, 0.6F);
         if (!acertou) return;
         p.addExhaustion(0.1F);
         if (etapa == FINAL) {
@@ -192,8 +206,9 @@ public class KusabiCombo {
 
     private static boolean ferir(EntityPlayer p, EntityLivingBase alvo, int etapa) {
         ItemStack espada = p.getHeldItemMainhand();
-        float dano = (float) p.getEntityAttribute(SharedMonsterAttributes.ATTACK_DAMAGE).getAttributeValue()
-                * DANO[etapa] + EnchantmentHelper.getModifierForCreature(espada, alvo.getCreatureAttribute());
+        float base = etapa >= MORTAL ? DANO_MORTAL
+                : (float) p.getEntityAttribute(SharedMonsterAttributes.ATTACK_DAMAGE).getAttributeValue() * DANO[etapa];
+        float dano = base + EnchantmentHelper.getModifierForCreature(espada, alvo.getCreatureAttribute());
         alvo.hurtResistantTime = 0; // golpes rapidos do combo tambem contam
         // false = bloqueado, aparado ou invulneravel
         if (!alvo.attackEntityFrom(DamageSource.causePlayerDamage(p), dano)) return false;
