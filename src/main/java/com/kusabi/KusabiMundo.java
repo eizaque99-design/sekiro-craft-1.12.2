@@ -6,6 +6,7 @@ import net.minecraft.block.BlockColored;
 import net.minecraft.block.BlockLadder;
 import net.minecraft.block.BlockNewLog;
 import net.minecraft.block.BlockPlanks;
+import net.minecraft.block.BlockStoneBrick;
 import net.minecraft.block.BlockWoodSlab;
 import net.minecraft.block.material.Material;
 import net.minecraft.block.state.IBlockState;
@@ -196,7 +197,7 @@ public class KusabiMundo implements IWorldGenerator {
         for (int dx = 4; dx < tamanho; dx += 8) {
             for (int dz = 4; dz < tamanho; dz += 8) {
                 BlockPos p = new BlockPos(x + dx, centro.getY() + 1, z + dz);
-                if (!w.isAirBlock(p) && !w.getBlockState(p).getBlock().isLeaves(w, p)) return;
+                if (!w.isAirBlock(p) && !w.getBlockState(p).getBlock().isLeaves(w.getBlockState(p), w, p)) return;
             }
         }
 
@@ -223,7 +224,8 @@ public class KusabiMundo implements IWorldGenerator {
 
     private static void casteloFeudal(World w, BlockPos b, Random r) {
         IBlockState pedra = Blocks.STONEBRICK.getDefaultState();
-        IBlockState pedraEscura = Blocks.MOSSY_STONEBRICK.getDefaultState();
+        IBlockState pedraEscura = Blocks.STONEBRICK.getDefaultState()
+                .withProperty(BlockStoneBrick.VARIANT, BlockStoneBrick.EnumType.MOSSY);
         IBlockState madeira = Blocks.PLANKS.getDefaultState()
                 .withProperty(BlockPlanks.VARIANT, BlockPlanks.EnumType.DARK_OAK);
         IBlockState tronco = Blocks.LOG2.getDefaultState()

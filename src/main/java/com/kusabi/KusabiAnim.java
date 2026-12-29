@@ -401,14 +401,6 @@ public class KusabiAnim {
         }
 
         @Override
-        public void renderLeftArm(EntityPlayer jogador) {
-            boolean semAntebraco = KusabiCliente.semAntebraco(jogador.getEntityId());
-            juntas.cotoveloE.showModel = !semAntebraco;
-            mangas.cotoveloE.showModel = !semAntebraco;
-            super.renderLeftArm(jogador);
-        }
-
-        @Override
         public void postRenderArm(float escala, EnumHandSide lado) {
             super.postRenderArm(escala, lado);
             KusabiEsqueleto.seguirAntebraco(juntas, lado, escala);
