@@ -1,2 +1,7 @@
 item.kusabimaru.name=Kusabimaru
 effect.kusabi.quebrada=Postura Quebrada
+advancement.kusabi.okami=Ōkami
+advancement.kusabi.okami.desc=A new journey begins.
+key.kusabi.travar=Lock on
+key.kusabi.trocar=Switch target
+key.categories.kusabi=Kusabimaru

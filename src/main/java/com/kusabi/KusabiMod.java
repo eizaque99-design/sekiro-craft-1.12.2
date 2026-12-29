@@ -28,11 +28,12 @@ import net.minecraftforge.event.entity.living.LivingHurtEvent;
 import net.minecraftforge.event.entity.player.AttackEntityEvent;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.common.event.FMLInitializationEvent;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 
-@Mod(modid = KusabiMod.ID, name = "Kusabimaru", version = "0.2")
+@Mod(modid = KusabiMod.ID, name = "Kusabimaru", version = "0.3")
 @Mod.EventBusSubscriber(modid = KusabiMod.ID)
 public class KusabiMod {
     public static final String ID = "kusabi";
@@ -47,6 +48,12 @@ public class KusabiMod {
 
     public static final Item KUSABIMARU = new ItemKusabimaru();
     public static final Potion QUEBRADA = new EfeitoQuebrada();
+
+    @Mod.EventHandler
+    public void iniciar(FMLInitializationEvent e) {
+        KusabiExtras.registrarRede();
+        if (e.getSide().isClient()) KusabiCliente.iniciar();
+    }
 
     // ---------------- Registro ----------------
     @SubscribeEvent

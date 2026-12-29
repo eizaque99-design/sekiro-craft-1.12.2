@@ -1,0 +1,237 @@
+package com.kusabi;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.entity.EntityPlayerSP;
+import net.minecraft.client.gui.Gui;
+import net.minecraft.client.renderer.GlStateManager;
+import net.minecraft.client.renderer.OpenGlHelper;
+import net.minecraft.client.renderer.entity.RenderManager;
+import net.minecraft.client.settings.KeyBinding;
+import net.minecraft.entity.EntityLiving;
+import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.entity.item.EntityArmorStand;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.util.MouseHelper;
+import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.math.Vec3d;
+import net.minecraftforge.client.event.RenderGameOverlayEvent;
+import net.minecraftforge.client.event.RenderLivingEvent;
+import net.minecraftforge.fml.client.registry.ClientRegistry;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
+import net.minecraftforge.fml.common.gameevent.TickEvent;
+import net.minecraftforge.fml.common.network.FMLNetworkEvent;
+import net.minecraftforge.fml.relauncher.Side;
+import org.lwjgl.input.Keyboard;
+
+/** Lado do cliente: HUD, barras dos mobs, camera e trava de mira. */
+@Mod.EventBusSubscriber(value = Side.CLIENT, modid = KusabiMod.ID)
+public class KusabiCliente {
+    static final double ALCANCE = 20.0D;
+    static final double ALCANCE_PERDA = 24.0D;
+
+    private static final Map<Integer, KusabiExtras.Estado> estados = new HashMap<>();
+    private static boolean okami;
+    private static EntityLivingBase alvo;
+    private static int semVisao;
+    private static float barraSuave;
+    private static long ultimoQuadro;
+    private static KeyBinding teclaTravar, teclaTrocar;
+
+    static void iniciar() {
+        teclaTravar = new KeyBinding("key.kusabi.travar", Keyboard.KEY_R, "key.categories.kusabi");
+        teclaTrocar = new KeyBinding("key.kusabi.trocar", Keyboard.KEY_V, "key.categories.kusabi");
+        ClientRegistry.registerKeyBinding(teclaTravar);
+        ClientRegistry.registerKeyBinding(teclaTrocar);
+        // Ignora o mouse enquanto a mira estiver travada
+        Minecraft.getMinecraft().mouseHelper = new MouseHelper() {
+            @Override
+            public void mouseXYChange() {
+                super.mouseXYChange();
+                if (alvo != null) {
+                    deltaX = 0;
+                    deltaY = 0;
+                }
+            }
+        };
+    }
+
+    static void receber(final KusabiExtras.Estado m) {
+        Minecraft.getMinecraft().addScheduledTask(() -> {
+            estados.put(m.id, m);
+            if (m.okami >= 0) okami = m.okami == 1;
+        });
+    }
+
+    @SubscribeEvent
+    public static void sair(FMLNetworkEvent.ClientDisconnectionFromServerEvent e) {
+        Minecraft.getMinecraft().addScheduledTask(() -> {
+            estados.clear();
+            okami = false;
+            alvo = null;
+            barraSuave = 0;
+        });
+    }
+
+    // ---------------- Barra do jogador ----------------
+    @SubscribeEvent
+    public static void hud(RenderGameOverlayEvent.Post e) {
+        if (e.getType() != RenderGameOverlayEvent.ElementType.ALL) return;
+        Minecraft mc = Minecraft.getMinecraft();
+        if (mc.player == null) return;
+        KusabiExtras.Estado s = estados.get(mc.player.getEntityId());
+        float real = s == null ? 0 : s.quebrada ? 100 : s.postura;
+        barraSuave += (real - barraSuave) * 0.15F;
+        if (barraSuave < 0.5F && real == 0) return;
+
+        int meio = e.getResolution().getScaledWidth() / 2;
+        int y = e.getResolution().getScaledHeight() - 57;
+        int metade = (int) (60 * Math.min(1F, barraSuave / 100F)); // cresce do centro
+        boolean pisca = s != null && s.quebrada && (System.currentTimeMillis() / 120) % 2 == 0;
+        int cor = s != null && s.quebrada ? (pisca ? 0xFFFFFFFF : 0xFFD01818)
+                : barraSuave > 70 ? 0xFFFF6A00 : 0xFFF2B600;
+        Gui.drawRect(meio - 61, y - 1, meio + 61, y + 5, 0xB0000000);
+        Gui.drawRect(meio - metade, y, meio + metade, y + 4, cor);
+        Gui.drawRect(meio, y - 2, meio + 1, y + 6, 0xFFFFFFFF);
+        GlStateManager.color(1F, 1F, 1F, 1F);
+    }
+
+    // ---------------- Barra e marcador sobre os mobs ----------------
+    @SubscribeEvent
+    public static void sobreOMob(RenderLivingEvent.Specials.Post e) {
+        Minecraft mc = Minecraft.getMinecraft();
+        EntityLivingBase ent = e.getEntity();
+        if (ent == mc.player || !combatente(ent)) return;
+        KusabiExtras.Estado s = estados.get(ent.getEntityId());
+        boolean barra = s != null && (s.postura > 0 || s.quebrada);
+        if (!barra && ent != alvo) return;
+
+        if (barra) {
+            abrir(e.getX(), e.getY() + ent.height + 0.55D, e.getZ());
+            int largura = s.quebrada ? 40 : (int) (40 * Math.min(1F, s.postura / 100F));
+            boolean pisca = s.quebrada && (System.currentTimeMillis() / 120) % 2 == 0;
+            Gui.drawRect(-21, -1, 21, 4, 0xB0000000);
+            Gui.drawRect(-largura / 2, 0, largura - largura / 2, 3,
+                    s.quebrada ? (pisca ? 0xFFFFFFFF : 0xFFD01818) : 0xFFF2B600);
+            fechar();
+        }
+        if (ent == alvo) {
+            abrir(e.getX(), e.getY() + ent.height * 0.6D, e.getZ());
+            GlStateManager.disableDepth();
+            Gui.drawRect(-2, -2, 2, 2, 0xC0A00000);
+            Gui.drawRect(-1, -1, 1, 1, 0xFFFFFFFF);
+            GlStateManager.enableDepth();
+            fechar();
+        }
+    }
+
+    private static void abrir(double x, double y, double z) {
+        RenderManager rm = Minecraft.getMinecraft().getRenderManager();
+        GlStateManager.pushMatrix();
+        GlStateManager.translate(x, y, z);
+        GlStateManager.rotate(-rm.playerViewY, 0F, 1F, 0F);
+        GlStateManager.rotate(rm.playerViewX, 1F, 0F, 0F);
+        GlStateManager.scale(-0.025F, -0.025F, 0.025F);
+        GlStateManager.disableLighting();
+        GlStateManager.depthMask(false);
+        OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, 240F, 240F);
+    }
+
+    private static void fechar() {
+        GlStateManager.depthMask(true);
+        GlStateManager.enableLighting();
+        GlStateManager.color(1F, 1F, 1F, 1F);
+        GlStateManager.popMatrix();
+    }
+
+    // ---------------- Trava de mira e camera ----------------
+    static boolean combatente(EntityLivingBase e) {
+        return !(e instanceof EntityArmorStand) && (e instanceof EntityLiving || e instanceof EntityPlayer);
+    }
+
+    private static boolean valido(EntityPlayerSP p, EntityLivingBase e, double alcance) {
+        return e != p && combatente(e) && e.isEntityAlive() && !e.isInvisible()
+                && e.world == p.world && p.getDistance(e) <= alcance;
+    }
+
+    private static double angulo(EntityPlayerSP p, EntityLivingBase e) {
+        Vec3d para = new Vec3d(e.posX - p.posX, e.posY + e.height / 2 - (p.posY + p.getEyeHeight()),
+                e.posZ - p.posZ).normalize();
+        return Math.toDegrees(Math.acos(Math.max(-1, Math.min(1, para.dotProduct(p.getLookVec())))));
+    }
+
+    private static List<EntityLivingBase> candidatos(EntityPlayerSP p) {
+        List<EntityLivingBase> lista = new ArrayList<>();
+        for (EntityLivingBase e : p.world.getEntitiesWithinAABB(EntityLivingBase.class,
+                p.getEntityBoundingBox().grow(ALCANCE))) {
+            if (valido(p, e, ALCANCE) && p.canEntityBeSeen(e)) lista.add(e);
+        }
+        // Menor nota = dentro da visao e mais perto
+        lista.sort(Comparator.comparingDouble(e ->
+                angulo(p, e) + p.getDistance(e) * 2 + (angulo(p, e) > 60 ? 500 : 0)));
+        return lista;
+    }
+
+    @SubscribeEvent
+    public static void tick(TickEvent.ClientTickEvent e) {
+        if (e.phase != TickEvent.Phase.END) return;
+        Minecraft mc = Minecraft.getMinecraft();
+        EntityPlayerSP p = mc.player;
+        if (p == null) return;
+
+        while (teclaTravar.isPressed()) {
+            if (alvo != null) {
+                alvo = null;
+            } else {
+                List<EntityLivingBase> l = candidatos(p);
+                alvo = l.isEmpty() ? null : l.get(0);
+                semVisao = 0;
+            }
+        }
+        while (teclaTrocar.isPressed()) {
+            if (alvo == null) continue;
+            List<EntityLivingBase> l = candidatos(p);
+            l.sort(Comparator.comparingInt(EntityLivingBase::getEntityId));
+            if (!l.isEmpty()) alvo = l.get((l.indexOf(alvo) + 1) % l.size());
+            semVisao = 0;
+        }
+        if (alvo != null) {
+            semVisao = p.canEntityBeSeen(alvo) ? 0 : semVisao + 1;
+            if (!valido(p, alvo, ALCANCE_PERDA) || semVisao > 40 || !p.isEntityAlive()) alvo = null;
+        }
+    }
+
+    @SubscribeEvent
+    public static void quadro(TickEvent.RenderTickEvent e) {
+        if (e.phase != TickEvent.Phase.START) return;
+        Minecraft mc = Minecraft.getMinecraft();
+        long agora = System.nanoTime();
+        float dt = Math.min(0.1F, (agora - ultimoQuadro) / 1.0e9F);
+        ultimoQuadro = agora;
+        EntityPlayerSP p = mc.player;
+        if (p == null) return;
+        if (okami) mc.gameSettings.thirdPersonView = 1;
+        if (alvo == null || mc.isGamePaused() || mc.currentScreen != null) return;
+
+        float t = e.renderTickTime;
+        Vec3d olhos = p.getPositionEyes(t);
+        double x = alvo.lastTickPosX + (alvo.posX - alvo.lastTickPosX) * t - olhos.x;
+        double y = alvo.lastTickPosY + (alvo.posY - alvo.lastTickPosY) * t + alvo.height * 0.65 - olhos.y;
+        double z = alvo.lastTickPosZ + (alvo.posZ - alvo.lastTickPosZ) * t - olhos.z;
+        double plano = MathHelper.sqrt(x * x + z * z);
+        float yaw = (float) Math.toDegrees(MathHelper.atan2(z, x)) - 90F;
+        float pitch = (float) -Math.toDegrees(MathHelper.atan2(y, plano));
+        pitch = MathHelper.clamp(pitch + (plano > 4 ? 10F : 3F), -60F, 60F);
+
+        float f = 1F - (float) Math.exp(-12F * dt); // suavizacao
+        p.rotationYaw += MathHelper.wrapDegrees(yaw - p.rotationYaw) * f;
+        p.rotationPitch += (pitch - p.rotationPitch) * f;
+        p.prevRotationYaw = p.rotationYaw;
+        p.prevRotationPitch = p.rotationPitch;
+    }
+}

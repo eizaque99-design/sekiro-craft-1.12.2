@@ -1,0 +1,29 @@
+{
+ "display": {
+  "icon": {
+   "item": "kusabi:kusabimaru"
+  },
+  "title": {
+   "translate": "advancement.kusabi.okami"
+  },
+  "description": {
+   "translate": "advancement.kusabi.okami.desc"
+  },
+  "background": "minecraft:textures/gui/advancements/backgrounds/stone.png",
+  "frame": "task",
+  "show_toast": true,
+  "announce_to_chat": true
+ },
+ "criteria": {
+  "obter": {
+   "trigger": "minecraft:inventory_changed",
+   "conditions": {
+    "items": [
+     {
+      "item": "kusabi:kusabimaru"
+     }
+    ]
+   }
+  }
+ }
+}
