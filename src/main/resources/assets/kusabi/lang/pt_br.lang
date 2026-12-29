@@ -14,3 +14,6 @@ advancement.kusabi.sekiro.desc=Mesmo sem um braço, a jornada continua.
 item.protese_shinobi.name=Prótese Shinobi
 
 key.kusabi.arvore=Árvore de habilidades
+
+item.katana_errante.name=Katana do Samurai Errante
+entity.kusabi.samurai_errante.name=Samurai Errante

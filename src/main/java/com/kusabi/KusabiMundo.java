@@ -52,7 +52,12 @@ public class KusabiMundo implements IWorldGenerator {
 
         if (random.nextInt(RARIDADE_CASTELO) == 0) {
             if (!dados.podeGerar(world, x + 7, z + 7)) return;
-            if (casteloSePossivel(world, x, z)) dados.registrar(world, x + 7, z + 7);
+            if (casteloSePossivel(world, x, z)) {
+                dados.registrar(world, x + 7, z + 7);
+                EntitySamuraiErrante.gerarGuardioes(world,
+                        new BlockPos(x + 7, world.getHeight(new BlockPos(x + 7, 0, z + 7)).getY(), z + 7),
+                        random, 2, 0.82F);
+            }
             return;
         }
         if (random.nextInt(RARIDADE_PONTE) == 0) {
@@ -73,6 +78,8 @@ public class KusabiMundo implements IWorldGenerator {
         else if (tipo == 2) santuario(world, base);
         else torre(world, base);
         dados.registrar(world, x + 7, z + 7);
+        // Nem toda estrutura recebe guarda: a chance e controlada para manter o mundo leve.
+        EntitySamuraiErrante.gerarGuardioes(world, base.add(7, 1, 7), random, 1, 0.68F);
     }
 
     private static BlockPos solo(World w, int x, int z) {

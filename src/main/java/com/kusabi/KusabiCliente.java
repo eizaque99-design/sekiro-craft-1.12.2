@@ -16,6 +16,9 @@ import net.minecraft.client.gui.inventory.GuiInventory;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.OpenGlHelper;
 import net.minecraft.client.renderer.entity.RenderManager;
+import net.minecraft.client.renderer.entity.RenderBiped;
+import net.minecraft.client.model.ModelBiped;
+import net.minecraft.util.ResourceLocation;
 import net.minecraft.client.settings.KeyBinding;
 import net.minecraft.entity.EntityLiving;
 import net.minecraft.entity.EntityLivingBase;
@@ -84,6 +87,15 @@ public class KusabiCliente {
             render.addLayer(new KusabiProtheseRender(render));
         }
         KusabiMovimentoCliente.iniciar();
+        net.minecraftforge.fml.client.registry.RenderingRegistry.registerEntityRenderingHandler(
+                EntitySamuraiErrante.class, manager -> new RenderBiped<EntitySamuraiErrante>(
+                        manager, new ModelBiped(), 0.5F) {
+                    private final ResourceLocation textura = new ResourceLocation(
+                            KusabiMod.ID, "textures/entity/samurai_errante.png");
+                    @Override protected ResourceLocation getEntityTexture(EntitySamuraiErrante entidade) {
+                        return textura;
+                    }
+                });
         teclaTravar = new KeyBinding("key.kusabi.travar", Keyboard.KEY_R, "key.categories.kusabi");
         teclaTrocar = new KeyBinding("key.kusabi.trocar", Keyboard.KEY_V, "key.categories.kusabi");
         teclaArvore = new KeyBinding("key.kusabi.arvore", Keyboard.KEY_K, "key.categories.kusabi");
@@ -153,10 +165,28 @@ public class KusabiCliente {
         EntityLivingBase ent = e.getEntity();
         if (ent == mc.player || !combatente(ent)) return;
         KusabiExtras.Estado s = estados.get(ent.getEntityId());
+        boolean samurai = ent instanceof EntitySamuraiErrante;
         boolean barra = s != null && (s.postura > 0 || s.quebrada);
-        if (!barra && ent != alvo) return;
+        if (!barra && ent != alvo && !samurai) return;
 
-        if (barra) {
+        if (samurai) {
+            abrir(e.getX(), e.getY() + ent.height + 0.48D, e.getZ());
+            float vida = Math.max(0F, ent.getHealth() / ent.getMaxHealth());
+            int larguraVida = (int) (40F * Math.min(1F, vida));
+            Gui.drawRect(-21, -1, 21, 4, 0xC0000000);
+            Gui.drawRect(-20, 0, -20 + larguraVida, 3, 0xFFE13B32);
+            fechar();
+
+            float posturaSamurai = s == null ? 0F : s.postura;
+            boolean quebradaSamurai = s != null && s.quebrada;
+            abrir(e.getX(), e.getY() + ent.height + 0.62D, e.getZ());
+            int larguraPostura = quebradaSamurai ? 40 : (int) (40F * Math.min(1F, posturaSamurai / 100F));
+            boolean pisca = quebradaSamurai && (System.currentTimeMillis() / 120) % 2 == 0;
+            Gui.drawRect(-21, -1, 21, 4, 0xC0000000);
+            Gui.drawRect(-20, 0, -20 + larguraPostura, 3,
+                    quebradaSamurai ? (pisca ? 0xFFFFFFFF : 0xFFD01818) : 0xFFF2B600);
+            fechar();
+        } else if (barra) {
             abrir(e.getX(), e.getY() + ent.height + 0.55D, e.getZ());
             int largura = s.quebrada ? 40 : (int) (40 * Math.min(1F, s.postura / 100F));
             boolean pisca = s.quebrada && (System.currentTimeMillis() / 120) % 2 == 0;

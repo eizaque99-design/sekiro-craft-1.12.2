@@ -14,3 +14,6 @@ advancement.kusabi.sekiro.desc=Even without an arm, the journey continues.
 item.protese_shinobi.name=Shinobi Prosthetic
 
 key.kusabi.arvore=Skill tree
+
+item.katana_errante.name=Wandering Samurai Katana
+entity.kusabi.samurai_errante.name=Wandering Samurai
