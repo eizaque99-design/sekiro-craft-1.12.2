@@ -401,6 +401,14 @@ public class KusabiAnim {
         }
 
         @Override
+        public void renderLeftArm(EntityPlayer jogador) {
+            boolean semAntebraco = KusabiCliente.semAntebraco(jogador.getEntityId());
+            juntas.cotoveloE.showModel = !semAntebraco;
+            mangas.cotoveloE.showModel = !semAntebraco;
+            super.renderLeftArm(jogador);
+        }
+
+        @Override
         public void postRenderArm(float escala, EnumHandSide lado) {
             super.postRenderArm(escala, lado);
             KusabiEsqueleto.seguirAntebraco(juntas, lado, escala);
@@ -412,6 +420,11 @@ public class KusabiAnim {
             super.setRotationAngles(limbSwing, limbSwingAmount, idade, yawCabeca, pitchCabeca, escala, ent);
             juntas.zerar();
             animar(this, juntas, ent, limbSwing, limbSwingAmount, idade);
+            boolean semAntebraco = ent instanceof EntityPlayer
+                    && KusabiCliente.semAntebraco(ent.getEntityId());
+            // Esconde somente o antebraco e a mao esquerdos; ombro e braco superior permanecem.
+            juntas.cotoveloE.showModel = !semAntebraco;
+            mangas.cotoveloE.showModel = !semAntebraco;
             juntas.copiarPara(mangas);
             copiarCamadas(this);
         }

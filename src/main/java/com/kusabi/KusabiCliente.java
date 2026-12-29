@@ -5,6 +5,8 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.HashSet;
+import java.util.Set;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.entity.EntityPlayerSP;
 import net.minecraft.client.gui.Gui;
@@ -36,6 +38,7 @@ public class KusabiCliente {
     static final double ALCANCE_PERDA = 24.0D;
 
     private static final Map<Integer, KusabiExtras.Estado> estados = new HashMap<>();
+    private static final Set<Integer> jogadoresSemAntebraco = new HashSet<>();
     private static boolean okami;
     private static EntityLivingBase alvo;
     private static int semVisao;
@@ -45,6 +48,17 @@ public class KusabiCliente {
 
     static boolean ehOkami() {
         return okami;
+    }
+
+    static boolean semAntebraco(int id) {
+        return jogadoresSemAntebraco.contains(id);
+    }
+
+    static void receberBraco(final int id, final boolean semAntebraco) {
+        Minecraft.getMinecraft().addScheduledTask(() -> {
+            if (semAntebraco) jogadoresSemAntebraco.add(id);
+            else jogadoresSemAntebraco.remove(id);
+        });
     }
 
     static EntityLivingBase alvoTravado() {
@@ -83,6 +97,7 @@ public class KusabiCliente {
     public static void sair(FMLNetworkEvent.ClientDisconnectionFromServerEvent e) {
         Minecraft.getMinecraft().addScheduledTask(() -> {
             estados.clear();
+            jogadoresSemAntebraco.clear();
             okami = false;
             alvo = null;
             barraSuave = 0;

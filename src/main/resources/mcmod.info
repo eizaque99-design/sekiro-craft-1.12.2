@@ -1,1 +1,8 @@
-[{"modid":"kusabi","name":"Kusabimaru","version":"0.1","mcversion":"1.12.2"}]
+[
+  {
+    "modid": "kusabi",
+    "name": "Kusabimaru",
+    "version": "1.1",
+    "mcversion": "1.12.2"
+  }
+]

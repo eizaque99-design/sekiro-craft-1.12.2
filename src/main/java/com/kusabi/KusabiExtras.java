@@ -8,8 +8,11 @@ import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.ResourceLocation;
+import net.minecraft.util.EnumHand;
 import net.minecraftforge.event.entity.living.LivingEvent;
+import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.gameevent.TickEvent;
@@ -37,6 +40,7 @@ public class KusabiExtras {
         rede.registerMessage(KusabiCombo.ReceberGolpe.class, KusabiCombo.Golpe.class, 2, Side.CLIENT);
         rede.registerMessage(KusabiMovimento.ReceberPedido.class, KusabiMovimento.Pedido.class, 3, Side.SERVER);
         rede.registerMessage(KusabiMovimento.ReceberAviso.class, KusabiMovimento.Aviso.class, 4, Side.CLIENT);
+        rede.registerMessage(ReceberBraco.class, BracoEstado.class, 5, Side.CLIENT);
     }
 
     public static class Estado implements IMessage {
@@ -106,6 +110,7 @@ public class KusabiExtras {
         if (e.phase != TickEvent.Phase.END || e.player.world.isRemote) return;
         EntityPlayer p = e.player;
         recuperar(p);
+        bloquearSegundaMao(p);
         if (p instanceof EntityPlayerMP && p.ticksExisted % 10 == 0) {
             boolean okami = conquista((EntityPlayerMP) p);
             rede.sendTo(new Estado(p, okami ? 1 : 0), (EntityPlayerMP) p);
@@ -142,5 +147,139 @@ public class KusabiExtras {
             }
         }
         return false;
+    }
+
+
+    /** Apos perder o antebraco, o jogador nao pode equipar nem usar a mao secundaria. */
+    private static void bloquearSegundaMao(EntityPlayer p) {
+        if (p.getEntityData().getBoolean("kusabi_sekiro_braco")
+                && !p.inventory.offHandInventory.get(0).isEmpty()) {
+            p.inventory.offHandInventory.set(0, ItemStack.EMPTY);
+        }
+    }
+
+    @SubscribeEvent
+    public static void impedirUsoDaSegundaMao(PlayerInteractEvent e) {
+        EntityPlayer p = e.getEntityPlayer();
+        if (!p.world.isRemote && p.getEntityData().getBoolean("kusabi_sekiro_braco")
+                && e.getHand() == EnumHand.OFF_HAND) {
+            e.setCanceled(true);
+        }
+    }
+
+    // ---------------- Consequencia permanente: SEKIRO ----------------
+    private static final String DADO_BRACO = "kusabi_sekiro_braco";
+    private static final String DADO_PENDENTE = "kusabi_sekiro_pendente";
+
+    /** Pacote visual: informa todos os clientes que estao vendo este jogador. */
+    public static class BracoEstado implements IMessage {
+        int id;
+        boolean semAntebraco;
+
+        public BracoEstado() {}
+
+        BracoEstado(int id, boolean semAntebraco) {
+            this.id = id;
+            this.semAntebraco = semAntebraco;
+        }
+
+        @Override
+        public void toBytes(ByteBuf b) {
+            b.writeInt(id);
+            b.writeBoolean(semAntebraco);
+        }
+
+        @Override
+        public void fromBytes(ByteBuf b) {
+            id = b.readInt();
+            semAntebraco = b.readBoolean();
+        }
+    }
+
+    public static class ReceberBraco implements IMessageHandler<BracoEstado, IMessage> {
+        @Override
+        public IMessage onMessage(BracoEstado m, MessageContext ctx) {
+            KusabiCliente.receberBraco(m.id, m.semAntebraco);
+            return null;
+        }
+    }
+
+    /** Marca a primeira morte que acontece depois de o jogador obter Ōkami. */
+    @SubscribeEvent
+    public static void aoMorrer(LivingDeathEvent e) {
+        if (e.getEntityLiving().world.isRemote
+                || !(e.getEntityLiving() instanceof EntityPlayerMP)) return;
+
+        EntityPlayerMP p = (EntityPlayerMP) e.getEntityLiving();
+        if (p.getEntityData().getBoolean(DADO_BRACO)
+                || p.getEntityData().getBoolean(DADO_PENDENTE)) return;
+
+        if (temOkami(p)) {
+            p.getEntityData().setBoolean(DADO_PENDENTE, true);
+        }
+    }
+
+    /** Copia o estado para a nova entidade de jogador criada apos a morte. */
+    @SubscribeEvent
+    public static void clonarJogador(PlayerEvent.Clone e) {
+        if (e.getEntityPlayer().world.isRemote) return;
+
+        EntityPlayer antigo = e.getOriginal();
+        EntityPlayer novo = e.getEntityPlayer();
+        boolean perdeu = antigo.getEntityData().getBoolean(DADO_BRACO);
+        boolean pendente = e.isWasDeath()
+                && antigo.getEntityData().getBoolean(DADO_PENDENTE);
+
+        novo.getEntityData().setBoolean(DADO_BRACO, perdeu || pendente);
+        novo.getEntityData().setBoolean(DADO_PENDENTE, false);
+    }
+
+    /** Apos o respawn, concede a conquista e sincroniza o modelo com os clientes. */
+    @SubscribeEvent
+    public static void aposRenascer(net.minecraftforge.fml.common.gameevent.PlayerEvent.PlayerRespawnEvent e) {
+        if (e.player.world.isRemote || !(e.player instanceof EntityPlayerMP)) return;
+        EntityPlayerMP p = (EntityPlayerMP) e.player;
+        if (!p.getEntityData().getBoolean(DADO_BRACO)) return;
+
+        concederSekiro(p);
+        sincronizarBraco(p);
+    }
+
+    /** Jogadores que entram depois tambem recebem o estado persistente. */
+    @SubscribeEvent
+    public static void aoEntrar(net.minecraftforge.fml.common.gameevent.PlayerEvent.PlayerLoggedInEvent e) {
+        if (e.player.world.isRemote || !(e.player instanceof EntityPlayerMP)) return;
+        sincronizarBraco((EntityPlayerMP) e.player);
+    }
+
+    /** Envia o estado quando outro cliente comeca a rastrear este jogador. */
+    private static void sincronizarBraco(EntityPlayerMP p) {
+        BracoEstado m = new BracoEstado(p.getEntityId(), p.getEntityData().getBoolean(DADO_BRACO));
+        rede.sendToAllTracking(m, p);
+        rede.sendTo(m, p);
+    }
+
+    @SubscribeEvent
+    public static void rastrearJogador(PlayerEvent.StartTracking e) {
+        if (!(e.getTarget() instanceof EntityPlayerMP)
+                || !(e.getEntityPlayer() instanceof EntityPlayerMP)) return;
+        EntityPlayerMP alvo = (EntityPlayerMP) e.getTarget();
+        EntityPlayerMP observador = (EntityPlayerMP) e.getEntityPlayer();
+        rede.sendTo(new BracoEstado(alvo.getEntityId(),
+                alvo.getEntityData().getBoolean(DADO_BRACO)), observador);
+    }
+
+    private static boolean temOkami(EntityPlayerMP p) {
+        Advancement a = p.getServer().getAdvancementManager()
+                .getAdvancement(new ResourceLocation(KusabiMod.ID, "okami"));
+        return a != null && p.getAdvancements().getProgress(a).isDone();
+    }
+
+    private static void concederSekiro(EntityPlayerMP p) {
+        Advancement a = p.getServer().getAdvancementManager()
+                .getAdvancement(new ResourceLocation(KusabiMod.ID, "sekiro"));
+        if (a != null && !p.getAdvancements().getProgress(a).isDone()) {
+            p.getAdvancements().grantCriterion(a, "renascer");
+        }
     }
 }
