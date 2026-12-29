@@ -37,7 +37,7 @@ public class KusabiCombo {
     static final int TOTAL_KUSABI = 5;    // golpes do combo da Kusabimaru
     static final int MORTAL = 5;          // 5 e 6: o X da Lamina Mortal
     static final float DANO_MORTAL = 40F; // por corte
-    static final int RECARGA_MORTAL = 100; // 5 s, depois do 2o corte
+    static final int RECARGA_MORTAL = 300; // 15 s, depois do 2o corte
     static final int JANELA_MORTAL = 24;   // tempo para clicar o 2o corte
     static final double ALCANCE_MORTAL = 7.0D;
 
@@ -101,7 +101,11 @@ public class KusabiCombo {
 
     // ---------------- Logica ----------------
     static boolean podeAtacar(EntityPlayer p, int etapa) {
-        return p.isEntityAlive() && !p.isSpectator() && !p.isHandActive()
+        boolean mortalPermitida = etapa < MORTAL
+                || (p.getEntityData().getBoolean("kusabi_mortal_desbloqueada")
+                && p.getEntityData().getBoolean("kusabi_mortal_equipada")
+                && p.getEntityData().getBoolean("kusabi_mortal_troca_ativa"));
+        return mortalPermitida && p.isEntityAlive() && !p.isSpectator() && !p.isHandActive()
                 && p.getHeldItemMainhand().getItem()
                         == (etapa >= MORTAL ? KusabiLamina.LAMINA : KusabiMod.KUSABIMARU)
                 && !KusabiMod.Postura.quebrada(p);
@@ -139,6 +143,7 @@ public class KusabiCombo {
         d.setInteger("comboEtapa", etapa);
         d.setLong("comboInicio", p.world.getTotalWorldTime());
         if (etapa == MORTAL) d.setBoolean("mortalPendente", true);
+        if (etapa >= MORTAL && p instanceof EntityPlayerMP) KusabiHabilidades.marcarGolpe((EntityPlayerMP) p);
         if (etapa == MORTAL + 1) recarregar(p);
         avisarClientes(p, etapa);
         KusabiMod.som(p, SoundEvents.ENTITY_PLAYER_ATTACK_SWEEP, etapa == FINAL ? 0.6F : 1.2F + etapa * 0.15F);

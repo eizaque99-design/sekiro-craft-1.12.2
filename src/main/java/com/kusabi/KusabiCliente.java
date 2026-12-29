@@ -45,7 +45,7 @@ public class KusabiCliente {
     private static int semVisao;
     private static float barraSuave;
     private static long ultimoQuadro;
-    private static KeyBinding teclaTravar, teclaTrocar;
+    private static KeyBinding teclaTravar, teclaTrocar, teclaArvore;
 
     static boolean ehOkami() {
         return okami;
@@ -82,8 +82,10 @@ public class KusabiCliente {
         KusabiMovimentoCliente.iniciar();
         teclaTravar = new KeyBinding("key.kusabi.travar", Keyboard.KEY_R, "key.categories.kusabi");
         teclaTrocar = new KeyBinding("key.kusabi.trocar", Keyboard.KEY_V, "key.categories.kusabi");
+        teclaArvore = new KeyBinding("key.kusabi.arvore", Keyboard.KEY_K, "key.categories.kusabi");
         ClientRegistry.registerKeyBinding(teclaTravar);
         ClientRegistry.registerKeyBinding(teclaTrocar);
+        ClientRegistry.registerKeyBinding(teclaArvore);
         // Ignora o mouse enquanto a mira estiver travada
         Minecraft.getMinecraft().mouseHelper = new MouseHelper() {
             @Override
@@ -243,6 +245,14 @@ public class KusabiCliente {
             semVisao = p.canEntityBeSeen(alvo) ? 0 : semVisao + 1;
             if (!valido(p, alvo, ALCANCE_PERDA) || semVisao > 40 || !p.isEntityAlive()) alvo = null;
         }
+    }
+
+    @SubscribeEvent
+    public static void teclas(TickEvent.ClientTickEvent e) {
+        if (e.phase != TickEvent.Phase.END) return;
+        Minecraft mc = Minecraft.getMinecraft();
+        if (mc.player == null || mc.world == null || mc.currentScreen != null) return;
+        while (teclaArvore != null && teclaArvore.isPressed()) KusabiHabilidades.abrirArvore();
     }
 
     @SubscribeEvent

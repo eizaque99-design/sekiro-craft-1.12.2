@@ -89,17 +89,26 @@ public class KusabiLaminaRastro {
                 for (int k = 0; k < LISTRAS; k++) {
                     boolean escura = k % 2 == 1;
                     float r, g, b, opaco;
+                    float u0 = (float) k / LISTRAS, u1 = (float) (k + 1) / LISTRAS;
                     if (mortal) {
-                        r = escura ? 0.04F : 0.85F;
-                        g = 0F;
-                        b = escura ? 0F : 0.03F;
-                        opaco = 0.95F;
+                        // Alterna pinceladas pretas e vermelhas, com bordas irregulares.
+                        r = escura ? 0.025F : 0.92F;
+                        g = escura ? 0.005F : 0.015F;
+                        b = escura ? 0.018F : 0.035F;
+                        float fase = (float) i / AMOSTRAS;
+                        float tremor = (float) Math.sin(i * 1.71F + k * 2.37F) * 0.018F;
+                        float largura = 0.72F + 0.28F * (float) Math.sin(Math.PI * fase);
+                        float centro = (u0 + u1) * 0.5F + tremor;
+                        float meia = (u1 - u0) * 0.5F * largura;
+                        u0 = Math.max(0F, centro - meia);
+                        u1 = Math.min(1F, centro + meia);
+                        float variacao = 0.72F + 0.28F * (float) Math.sin(i * 0.83F + k * 1.91F);
+                        opaco = (escura ? 0.78F : 0.96F) * variacao;
                     } else {
                         r = g = 0.9F;
                         b = 1F;
                         opaco = escura ? 0.12F : 0.35F;
                     }
-                    float u0 = (float) k / LISTRAS, u1 = (float) (k + 1) / LISTRAS;
                     ponto(buf, dentroAntes, u0, r, g, b, alfaAntes * opaco);
                     ponto(buf, dentroAntes, u1, r, g, b, alfaAntes * opaco);
                     ponto(buf, lamina, u1, r, g, b, alfa * opaco);

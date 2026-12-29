@@ -142,9 +142,18 @@ public class KusabiAnim {
         Minecraft mc = Minecraft.getMinecraft();
         EntityPlayerSP p = mc.player;
         if (p == null || mc.currentScreen != null || !e.isButtonstate() || p.isSpectator()
-                || e.getButton() != mc.gameSettings.keyBindAttack.getKeyCode() + 100
-                || (p.getHeldItemMainhand().getItem() != KusabiMod.KUSABIMARU
-                && p.getHeldItemMainhand().getItem() != KusabiLamina.LAMINA)) return;
+                || e.getButton() != mc.gameSettings.keyBindAttack.getKeyCode() + 100) return;
+
+        // RMB mantém a defesa ativa; o primeiro LMB converte a defesa na Mortal Draw.
+        // A troca e a validação de desbloqueio/equipamento acontecem no servidor.
+        if (p.isHandActive() && p.getActiveItemStack().getItem() == KusabiMod.KUSABIMARU
+                && p.getHeldItemMainhand().getItem() == KusabiMod.KUSABIMARU) {
+            e.setCanceled(true);
+            if (KusabiExtras.rede != null) KusabiExtras.rede.sendToServer(new KusabiHabilidades.Acao(3));
+            return;
+        }
+        if (p.getHeldItemMainhand().getItem() != KusabiMod.KUSABIMARU
+                && p.getHeldItemMainhand().getItem() != KusabiLamina.LAMINA) return;
         RayTraceResult mira = mc.objectMouseOver;
         int alvo = -1;
         if (mira != null) {

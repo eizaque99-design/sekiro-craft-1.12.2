@@ -41,6 +41,7 @@ public class KusabiExtras {
         rede.registerMessage(KusabiMovimento.ReceberPedido.class, KusabiMovimento.Pedido.class, 3, Side.SERVER);
         rede.registerMessage(KusabiMovimento.ReceberAviso.class, KusabiMovimento.Aviso.class, 4, Side.CLIENT);
         rede.registerMessage(ReceberBraco.class, BracoEstado.class, 5, Side.CLIENT);
+        rede.registerMessage(KusabiHabilidades.ReceberAcao.class, KusabiHabilidades.Acao.class, 6, Side.SERVER);
     }
 
     public static class Estado implements IMessage {
@@ -282,6 +283,7 @@ public class KusabiExtras {
 
         EntityPlayer antigo = e.getOriginal();
         EntityPlayer novo = e.getEntityPlayer();
+        KusabiHabilidades.copiarProgresso(antigo, novo);
         boolean perdeu = antigo.getEntityData().getBoolean(DADO_BRACO);
         boolean pendente = e.isWasDeath()
                 && antigo.getEntityData().getBoolean(DADO_PENDENTE);
