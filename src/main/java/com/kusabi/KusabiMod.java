@@ -49,6 +49,7 @@ public class KusabiMod {
     static final float MULTIPLICADOR = 2.5F;
 
     public static final Item KUSABIMARU = new ItemKusabimaru();
+    public static final Item PROTESE_SHINOBI = new ItemProthese();
     public static final Potion QUEBRADA = new EfeitoQuebrada();
 
     @Mod.EventHandler
@@ -62,6 +63,7 @@ public class KusabiMod {
     @SubscribeEvent
     public static void itens(RegistryEvent.Register<Item> e) {
         e.getRegistry().register(KUSABIMARU);
+        e.getRegistry().register(PROTESE_SHINOBI);
     }
 
     @SubscribeEvent
@@ -74,6 +76,8 @@ public class KusabiMod {
     public static void modelos(ModelRegistryEvent e) {
         ModelLoader.setCustomModelResourceLocation(KUSABIMARU, 0,
                 new ModelResourceLocation(KUSABIMARU.getRegistryName(), "inventory"));
+        ModelLoader.setCustomModelResourceLocation(PROTESE_SHINOBI, 0,
+                new ModelResourceLocation(PROTESE_SHINOBI.getRegistryName(), "inventory"));
     }
 
     // ---------------- Item ----------------
@@ -119,6 +123,36 @@ public class KusabiMod {
         @Override
         public void onPlayerStoppedUsing(ItemStack stack, World world, EntityLivingBase ent, int timeLeft) {
             ent.getEntityData().setLong("soltou", world.getTotalWorldTime());
+        }
+    }
+
+
+    /** Item instalavel: consome a unidade e substitui o estado de ausencia do antebraco. */
+    public static class ItemProthese extends Item {
+        ItemProthese() {
+            setRegistryName(ID, "protese_shinobi");
+            setUnlocalizedName("protese_shinobi");
+            setCreativeTab(CreativeTabs.TOOLS);
+            setMaxStackSize(1);
+        }
+
+        @Override
+        public ActionResult<ItemStack> onItemRightClick(World world, EntityPlayer player, EnumHand hand) {
+            ItemStack stack = player.getHeldItem(hand);
+            if (!player.getEntityData().getBoolean("kusabi_sekiro_braco")
+                    || player.getEntityData().getBoolean("kusabi_sekiro_protese")
+                    || !KusabiExtras.podeInstalarProthese(player)) {
+                if (world.isRemote) player.sendStatusMessage(
+                        new TextComponentString("A prótese não pode ser instalada neste estado."), true);
+                return new ActionResult<>(EnumActionResult.FAIL, stack);
+            }
+            if (world.isRemote) return new ActionResult<>(EnumActionResult.SUCCESS, stack);
+
+            player.getEntityData().setBoolean("kusabi_sekiro_protese", true);
+            stack.shrink(1);
+            KusabiExtras.sincronizarBraco(player);
+            player.sendMessage(new TextComponentString("A Prótese Shinobi foi instalada. Sua segunda mão foi restaurada."));
+            return new ActionResult<>(EnumActionResult.SUCCESS, stack);
         }
     }
 

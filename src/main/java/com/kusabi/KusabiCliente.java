@@ -39,6 +39,7 @@ public class KusabiCliente {
 
     private static final Map<Integer, KusabiExtras.Estado> estados = new HashMap<>();
     private static final Set<Integer> jogadoresSemAntebraco = new HashSet<>();
+    private static final Set<Integer> jogadoresComProthese = new HashSet<>();
     private static boolean okami;
     private static EntityLivingBase alvo;
     private static int semVisao;
@@ -54,10 +55,16 @@ public class KusabiCliente {
         return jogadoresSemAntebraco.contains(id);
     }
 
-    static void receberBraco(final int id, final boolean semAntebraco) {
+    static boolean temProthese(int id) {
+        return jogadoresComProthese.contains(id);
+    }
+
+    static void receberBraco(final int id, final boolean semAntebraco, final boolean protese) {
         Minecraft.getMinecraft().addScheduledTask(() -> {
             if (semAntebraco) jogadoresSemAntebraco.add(id);
             else jogadoresSemAntebraco.remove(id);
+            if (protese) jogadoresComProthese.add(id);
+            else jogadoresComProthese.remove(id);
         });
     }
 
@@ -68,6 +75,10 @@ public class KusabiCliente {
     static void iniciar() {
         KusabiAnim.instalar();
         KusabiEsqueleto.instalarArmadura();
+        for (net.minecraft.client.renderer.entity.RenderPlayer render
+                : Minecraft.getMinecraft().getRenderManager().getSkinMap().values()) {
+            render.addLayer(new KusabiProtheseRender(render));
+        }
         KusabiMovimentoCliente.iniciar();
         teclaTravar = new KeyBinding("key.kusabi.travar", Keyboard.KEY_R, "key.categories.kusabi");
         teclaTrocar = new KeyBinding("key.kusabi.trocar", Keyboard.KEY_V, "key.categories.kusabi");
@@ -98,6 +109,7 @@ public class KusabiCliente {
         Minecraft.getMinecraft().addScheduledTask(() -> {
             estados.clear();
             jogadoresSemAntebraco.clear();
+            jogadoresComProthese.clear();
             okami = false;
             alvo = null;
             barraSuave = 0;

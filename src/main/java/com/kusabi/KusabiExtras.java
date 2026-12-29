@@ -112,8 +112,10 @@ public class KusabiExtras {
         recuperar(p);
         bloquearSegundaMao(p);
         if (p instanceof EntityPlayerMP && p.ticksExisted % 10 == 0) {
-            boolean okami = conquista((EntityPlayerMP) p);
-            rede.sendTo(new Estado(p, okami ? 1 : 0), (EntityPlayerMP) p);
+            EntityPlayerMP mp = (EntityPlayerMP) p;
+            boolean okami = conquista(mp);
+            entregarProtheseSeLiberada(mp);
+            rede.sendTo(new Estado(p, okami ? 1 : 0), mp);
         }
     }
 
@@ -188,36 +190,72 @@ public class KusabiExtras {
     private static final String DADO_BRACO = "kusabi_sekiro_braco";
     private static final String DADO_PENDENTE = "kusabi_sekiro_pendente";
     private static final String DADO_PROTESE = "kusabi_sekiro_protese";
+    private static final String DADO_PROTESE_ENTREGUE = "kusabi_sekiro_protese_entregue";
+
+    private static boolean semAntebraco(EntityPlayer p) {
+        return p.getEntityData().getBoolean(DADO_BRACO)
+                && !p.getEntityData().getBoolean(DADO_PROTESE);
+    }
+
+    /** Entrega uma única prótese depois que SEKIRO foi realmente desbloqueada. */
+    private static void entregarProtheseSeLiberada(EntityPlayerMP p) {
+        if (!p.getEntityData().getBoolean(DADO_BRACO)
+                || p.getEntityData().getBoolean(DADO_PROTESE)
+                || p.getEntityData().getBoolean(DADO_PROTESE_ENTREGUE)
+                || !temSekiro(p)) return;
+
+        ItemStack item = new ItemStack(KusabiMod.PROTESE_SHINOBI, 1);
+        if (!p.inventory.addItemStackToInventory(item) && !item.isEmpty()) {
+            p.dropItem(item, false);
+        }
+        p.getEntityData().setBoolean(DADO_PROTESE_ENTREGUE, true);
+        p.sendMessage(new net.minecraft.util.text.TextComponentString(
+                "Você recebeu a Prótese Shinobi. Use-a para restaurar seu braço esquerdo."));
+    }
+
+    static boolean podeInstalarProthese(EntityPlayer p) {
+        return p instanceof EntityPlayerMP && temSekiro((EntityPlayerMP) p);
+    }
+
+    private static boolean temSekiro(EntityPlayerMP p) {
+        Advancement a = p.getServer().getAdvancementManager()
+                .getAdvancement(new ResourceLocation(KusabiMod.ID, "sekiro"));
+        return a != null && p.getAdvancements().getProgress(a).isDone();
+    }
 
     /** Pacote visual: informa todos os clientes que estao vendo este jogador. */
     public static class BracoEstado implements IMessage {
         int id;
         boolean semAntebraco;
+        boolean protese;
 
         public BracoEstado() {}
 
-        BracoEstado(int id, boolean semAntebraco) {
+        BracoEstado(int id, boolean semAntebraco, boolean protese) {
             this.id = id;
             this.semAntebraco = semAntebraco;
+            this.protese = protese;
         }
 
         @Override
         public void toBytes(ByteBuf b) {
             b.writeInt(id);
             b.writeBoolean(semAntebraco);
+            b.writeBoolean(protese);
         }
 
         @Override
         public void fromBytes(ByteBuf b) {
             id = b.readInt();
             semAntebraco = b.readBoolean();
+            protese = b.readBoolean();
         }
     }
 
     public static class ReceberBraco implements IMessageHandler<BracoEstado, IMessage> {
         @Override
         public IMessage onMessage(BracoEstado m, MessageContext ctx) {
-            KusabiCliente.receberBraco(m.id, m.semAntebraco);
+            KusabiCliente.receberBraco(m.id, m.semAntebraco, m.protese);
             return null;
         }
     }
@@ -247,8 +285,12 @@ public class KusabiExtras {
         boolean perdeu = antigo.getEntityData().getBoolean(DADO_BRACO);
         boolean pendente = e.isWasDeath()
                 && antigo.getEntityData().getBoolean(DADO_PENDENTE);
+        boolean protese = antigo.getEntityData().getBoolean(DADO_PROTESE);
+        boolean entregue = antigo.getEntityData().getBoolean(DADO_PROTESE_ENTREGUE);
 
         novo.getEntityData().setBoolean(DADO_BRACO, perdeu || pendente);
+        novo.getEntityData().setBoolean(DADO_PROTESE, protese);
+        novo.getEntityData().setBoolean(DADO_PROTESE_ENTREGUE, entregue);
         novo.getEntityData().setBoolean(DADO_PENDENTE, false);
     }
 
@@ -271,10 +313,13 @@ public class KusabiExtras {
     }
 
     /** Envia o estado quando outro cliente comeca a rastrear este jogador. */
-    private static void sincronizarBraco(EntityPlayerMP p) {
-        BracoEstado m = new BracoEstado(p.getEntityId(), p.getEntityData().getBoolean(DADO_BRACO));
-        rede.sendToAllTracking(m, p);
-        rede.sendTo(m, p);
+    static void sincronizarBraco(EntityPlayer p) {
+        if (!(p instanceof EntityPlayerMP)) return;
+        EntityPlayerMP mp = (EntityPlayerMP) p;
+        BracoEstado m = new BracoEstado(mp.getEntityId(), semAntebraco(mp),
+                mp.getEntityData().getBoolean(DADO_PROTESE));
+        rede.sendToAllTracking(m, mp);
+        rede.sendTo(m, mp);
     }
 
     @SubscribeEvent
@@ -283,8 +328,8 @@ public class KusabiExtras {
                 || !(e.getEntityPlayer() instanceof EntityPlayerMP)) return;
         EntityPlayerMP alvo = (EntityPlayerMP) e.getTarget();
         EntityPlayerMP observador = (EntityPlayerMP) e.getEntityPlayer();
-        rede.sendTo(new BracoEstado(alvo.getEntityId(),
-                alvo.getEntityData().getBoolean(DADO_BRACO)), observador);
+        rede.sendTo(new BracoEstado(alvo.getEntityId(), semAntebraco(alvo),
+                alvo.getEntityData().getBoolean(DADO_PROTESE)), observador);
     }
 
     private static boolean temOkami(EntityPlayerMP p) {

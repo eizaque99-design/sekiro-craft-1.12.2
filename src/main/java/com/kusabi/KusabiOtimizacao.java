@@ -15,7 +15,7 @@ public final class KusabiOtimizacao {
 
     public static boolean colocar(World mundo, BlockPos pos, IBlockState estado) {
         if (mundo == null || pos == null || estado == null) return false;
-        if (pos.getY() < 1 || pos.getY() >= mundo.getHeight()) return false;
+        if (pos.getY() < 0 || pos.getY() >= mundo.getHeight()) return false;
         ESCRITAS.incrementAndGet();
         if (estado.equals(mundo.getBlockState(pos))) return false;
         boolean mudou = mundo.setBlockState(pos, estado, 2);
