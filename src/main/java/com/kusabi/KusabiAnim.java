@@ -5,6 +5,7 @@ import java.util.Map;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.entity.EntityPlayerSP;
 import net.minecraft.client.model.ModelBase;
+import net.minecraft.client.model.ModelBiped;
 import net.minecraft.client.model.ModelPlayer;
 import net.minecraft.client.model.ModelRenderer;
 import net.minecraft.client.renderer.GlStateManager;
@@ -13,6 +14,7 @@ import net.minecraft.client.renderer.entity.RenderPlayer;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.util.EnumHandSide;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.RayTraceResult;
 import net.minecraft.util.math.Vec3d;
@@ -58,8 +60,8 @@ public class KusabiAnim {
         { // 5: vertical potente terminando no joelho
             {0.00F, -70,  -5, -165,  -5, -140, -30,  -0.9F, -0.6F,  0.5F,    0, 14, 0.12F},
             {0.40F,   0,  80,  180,  10,   25,  75,   0.0F, -0.2F,  0.2F,    0,-18, 0.00F},
-            {0.58F,   0, -30,    0,  30,   30, -30,   0.0F, -1.4F,  1.2F,    0, 32, 0.45F},
-            {1.00F,   0, -55,    0,  10,   30, -55,   0.0F, -1.4F,  1.2F,    0, 36, 0.48F},
+            {0.58F,   0, -30,    0,  30,   30, -30,   0.0F, -1.45F, 0.15F,    0, 22, 0.31F},
+            {1.00F,   0, -55,    0,  10,   30, -55,   0.0F, -1.45F, 0.15F,    0, 26, 0.33F},
         },
         { // Lamina Mortal 1: armada longa e corte do alto direito ao baixo esquerdo
             {0.00F,  30,   0,   10,  20,   10, -10,   0.1F, -0.2F,  0.2F,    0,   0, 0.00F},
@@ -77,6 +79,16 @@ public class KusabiAnim {
             {0.70F,  55, -30,   80, -20,   20, -35,   0.8F, -1.1F,  1.0F,    0,  30, 0.34F},
             {1.00F,  80, -45,  130, -10,   30, -45,   1.0F, -1.0F,  0.9F,    0,  26, 0.30F},
         },
+    };
+    // Dobras por golpe: cotovelo na armada, cotovelo no corte, joelho direito, joelho esquerdo (rad)
+    private static final float[][] JUNTAS = {
+        {-1.6F, -0.15F, 0.7F, 0.3F},   // 1
+        {-0.5F, -0.15F, 0.6F, 0.4F},   // 2
+        {-1.0F, -0.10F, 1.1F, 0.1F},   // 3: giro, perna de tras esticada
+        {-1.4F, -0.10F, 0.8F, 0.3F},   // 4
+        {-1.7F, -0.10F, 1.4F, 1.6F},   // 5: ajoelhado
+        {-1.5F, -0.05F, 1.1F, 0.3F},   // Lamina Mortal 1
+        {-1.5F, -0.05F, 1.2F, 0.3F},   // Lamina Mortal 2
     };
     private static final float[] SEGURA = {3F, 3F, 2F, 3F, 8F, 6F, 10F}; // ticks parado no fim
     private static final float ENTRADA = 2F;  // ticks para sair da pose anterior
@@ -309,39 +321,98 @@ public class KusabiAnim {
         ModelBase.copyModelAngles(m.bipedLeftLeg, m.bipedLeftLegwear);
     }
 
+    /** Pose de ataque, corrida, defesa e passo: usada pelo corpo e pela armadura. */
+    static void animar(ModelBiped m, KusabiEsqueleto.Juntas j, Entity ent,
+                       float limbSwing, float limbSwingAmount, float idade) {
+        if (idade == 0F) return; // mao em primeira pessoa fica reta
+        dobrasNaturais(j, (EntityPlayer) ent, limbSwing, limbSwingAmount);
+        Anim a = atualizar(ent, idade);
+        if (a == null) {
+            KusabiMovimentoCliente.posar(m, j, ent, limbSwing, limbSwingAmount, idade);
+            return;
+        }
+        float[] p = a.atual;
+        float peso = a.peso;
+
+        float tronco = p[6] * peso;
+        m.bipedBody.rotateAngleY = tronco;
+        m.bipedRightArm.rotationPointX = -MathHelper.cos(tronco) * 5F;
+        m.bipedRightArm.rotationPointZ = MathHelper.sin(tronco) * 5F;
+        m.bipedLeftArm.rotationPointX = MathHelper.cos(tronco) * 5F;
+        m.bipedLeftArm.rotationPointZ = -MathHelper.sin(tronco) * 5F;
+
+        apontar(m.bipedRightArm, direcao(p[0], p[1]), direcao(p[2], p[3]), peso);
+        apontar(m.bipedLeftArm, direcao(p[4], p[5]), direcao(0F, 0F), peso);
+
+        // no giro e no final as pernas sempre fazem a base
+        boolean base = a.etapa == KusabiCombo.GIRO || a.etapa >= KusabiCombo.FINAL;
+        float pernas = base ? peso : peso * (1F - Math.min(1F, limbSwingAmount * 2F));
+        m.bipedRightLeg.rotateAngleX = mistura(m.bipedRightLeg.rotateAngleX, p[7], pernas);
+        m.bipedLeftLeg.rotateAngleX = mistura(m.bipedLeftLeg.rotateAngleX, p[8], pernas);
+
+        // cotovelos: dobrados na armada, esticados no corte; joelhos descem junto
+        float t = Math.max(0F, idade - a.inicio) / KusabiCombo.DURACAO[a.etapa];
+        float[] d = JUNTAS[a.etapa];
+        float cotovelo = d[0] * suave(t / 0.3F) * (1F - suave((t - 0.3F) / 0.3F)) + d[1] * suave((t - 0.3F) / 0.3F);
+        float descida = suave(t / 0.55F);
+        KusabiEsqueleto.Juntas.dobrar(j.cotoveloD, cotovelo, peso);
+        KusabiEsqueleto.Juntas.dobrar(j.cotoveloE, cotovelo - 0.2F, peso);
+        KusabiEsqueleto.Juntas.dobrar(j.joelhoD, d[2] * descida, pernas);
+        KusabiEsqueleto.Juntas.dobrar(j.joelhoE, d[3] * descida, pernas);
+    }
+
+    /** Dobras de andar e defender. */
+    private static void dobrasNaturais(KusabiEsqueleto.Juntas j, EntityPlayer p, float balanco, float forca) {
+        float f = Math.min(1F, forca);
+        float passo = MathHelper.sin(balanco * 0.6662F);
+        j.joelhoD.rotateAngleX = Math.max(0F, passo) * 1.1F * f;
+        j.joelhoE.rotateAngleX = Math.max(0F, -passo) * 1.1F * f;
+        j.cotoveloD.rotateAngleX = j.cotoveloE.rotateAngleX = -0.12F - 0.25F * f;
+        if (p.isHandActive() && p.getHeldItemMainhand().getItem() == KusabiMod.KUSABIMARU) {
+            j.cotoveloD.rotateAngleX = -0.55F;
+            j.cotoveloE.rotateAngleX = -0.75F;
+            j.joelhoD.rotateAngleX += 0.3F;
+            j.joelhoE.rotateAngleX += 0.3F;
+        }
+    }
+
     public static class ModeloOkami extends ModelPlayer {
+        private final KusabiEsqueleto.Juntas juntas, mangas;
+
         ModeloOkami(boolean bracoFino) {
             super(0F, bracoFino);
+            float xDireito = bracoFino ? -2F : -3F;
+            int larg = bracoFino ? 3 : 4;
+            juntas = divide(bipedRightArm, bipedLeftArm, bipedRightLeg, bipedLeftLeg,
+                    40, 16, 32, 48, 0, 16, 16, 48, xDireito, -1F, larg, 0F);
+            mangas = divide(bipedRightArmwear, bipedLeftArmwear, bipedRightLegwear, bipedLeftLegwear,
+                    40, 32, 48, 48, 0, 32, 0, 48, xDireito, -1F, larg, 0.25F);
+        }
+
+        private KusabiEsqueleto.Juntas divide(ModelRenderer bd, ModelRenderer be, ModelRenderer pd,
+                ModelRenderer pe, int bdu, int bdv, int beu, int bev, int pdu, int pdv, int peu, int pev,
+                float xD, float xE, int larg, float folga) {
+            KusabiEsqueleto.Juntas j = new KusabiEsqueleto.Juntas();
+            j.cotoveloD = KusabiEsqueleto.dividir(this, bd, bdu, bdv, xD, -2F, larg, folga, false);
+            j.cotoveloE = KusabiEsqueleto.dividir(this, be, beu, bev, xE, -2F, larg, folga, false);
+            j.joelhoD = KusabiEsqueleto.dividir(this, pd, pdu, pdv, -2F, 0F, 4, folga, false);
+            j.joelhoE = KusabiEsqueleto.dividir(this, pe, peu, pev, -2F, 0F, 4, folga, false);
+            return j;
+        }
+
+        @Override
+        public void postRenderArm(float escala, EnumHandSide lado) {
+            super.postRenderArm(escala, lado);
+            KusabiEsqueleto.seguirAntebraco(juntas, lado, escala);
         }
 
         @Override
         public void setRotationAngles(float limbSwing, float limbSwingAmount, float idade,
                                       float yawCabeca, float pitchCabeca, float escala, Entity ent) {
             super.setRotationAngles(limbSwing, limbSwingAmount, idade, yawCabeca, pitchCabeca, escala, ent);
-            Anim a = atualizar(ent, idade);
-            if (a == null) {
-                KusabiMovimentoCliente.posar(this, ent, limbSwing, limbSwingAmount);
-                return;
-            }
-            float[] p = a.atual;
-            float peso = a.peso;
-
-            float tronco = p[6] * peso;
-            bipedBody.rotateAngleY = tronco;
-            bipedRightArm.rotationPointX = -MathHelper.cos(tronco) * 5F;
-            bipedRightArm.rotationPointZ = MathHelper.sin(tronco) * 5F;
-            bipedLeftArm.rotationPointX = MathHelper.cos(tronco) * 5F;
-            bipedLeftArm.rotationPointZ = -MathHelper.sin(tronco) * 5F;
-
-            apontar(bipedRightArm, direcao(p[0], p[1]), direcao(p[2], p[3]), peso);
-            apontar(bipedLeftArm, direcao(p[4], p[5]), direcao(0F, 0F), peso);
-
-            // no giro e no final as pernas sempre fazem a base
-            boolean base = a.etapa == KusabiCombo.GIRO || a.etapa >= KusabiCombo.FINAL;
-            float pernas = base ? peso : peso * (1F - Math.min(1F, limbSwingAmount * 2F));
-            bipedRightLeg.rotateAngleX = mistura(bipedRightLeg.rotateAngleX, p[7], pernas);
-            bipedLeftLeg.rotateAngleX = mistura(bipedLeftLeg.rotateAngleX, p[8], pernas);
-
+            juntas.zerar();
+            animar(this, juntas, ent, limbSwing, limbSwingAmount, idade);
+            juntas.copiarPara(mangas);
             copiarCamadas(this);
         }
     }

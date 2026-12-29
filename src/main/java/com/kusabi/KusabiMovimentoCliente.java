@@ -4,7 +4,7 @@ import java.util.HashMap;
 import java.util.Map;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.entity.EntityPlayerSP;
-import net.minecraft.client.model.ModelPlayer;
+import net.minecraft.client.model.ModelBiped;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.settings.KeyBinding;
 import net.minecraft.entity.Entity;
@@ -207,9 +207,22 @@ public class KusabiMovimentoCliente {
     }
 
     /** Bracos e pernas durante a corrida (chamado pelo modelo quando nao ha ataque). */
-    static void posar(ModelPlayer m, Entity ent, float balanco, float forca) {
+    static void posar(ModelBiped m, KusabiEsqueleto.Juntas j, Entity ent,
+                      float balanco, float forca, float idade) {
         Estado s = estados.get(ent.getEntityId());
-        if (s == null || s.corrida < 0.02F) return;
+        if (s == null) return;
+        // dash: joelhos e cotovelos recolhidos
+        float passou = idade - s.inicioDash;
+        if (passou >= 0F && passou < 9F) {
+            float d = MathHelper.sin((float) Math.PI * passou / 9F);
+            KusabiEsqueleto.Juntas.dobrar(j.joelhoD, 1.1F, d);
+            KusabiEsqueleto.Juntas.dobrar(j.joelhoE, 0.7F, d);
+            KusabiEsqueleto.Juntas.dobrar(j.cotoveloD, -0.7F, d);
+            KusabiEsqueleto.Juntas.dobrar(j.cotoveloE, -0.9F, d);
+            m.bipedRightLeg.rotateAngleX += (-0.8F - m.bipedRightLeg.rotateAngleX) * d;
+            m.bipedLeftLeg.rotateAngleX += (0.5F - m.bipedLeftLeg.rotateAngleX) * d;
+        }
+        if (s.corrida < 0.02F) return;
         if (ent instanceof EntityPlayer && ((EntityPlayer) ent).isHandActive()) return;
         float c = s.corrida;
         float passo = MathHelper.cos(balanco * 0.6662F) * Math.min(1F, forca);
@@ -219,6 +232,11 @@ public class KusabiMovimentoCliente {
         m.bipedLeftArm.rotateAngleX += (passo * 1.3F - m.bipedLeftArm.rotateAngleX) * c;
         m.bipedRightLeg.rotateAngleX *= 1F + 0.25F * c;
         m.bipedLeftLeg.rotateAngleX *= 1F + 0.25F * c;
-        KusabiAnim.copiarCamadas(m);
+        // corrida: cotovelos dobrados e calcanhar subindo atras
+        float onda = MathHelper.sin(balanco * 0.6662F);
+        KusabiEsqueleto.Juntas.dobrar(j.cotoveloD, -0.45F, c);
+        KusabiEsqueleto.Juntas.dobrar(j.cotoveloE, -1.35F, c);
+        KusabiEsqueleto.Juntas.dobrar(j.joelhoD, 0.35F + Math.max(0F, onda) * 1.5F, c);
+        KusabiEsqueleto.Juntas.dobrar(j.joelhoE, 0.35F + Math.max(0F, -onda) * 1.5F, c);
     }
 }

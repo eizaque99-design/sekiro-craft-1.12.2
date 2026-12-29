@@ -53,6 +53,7 @@ public class KusabiCliente {
 
     static void iniciar() {
         KusabiAnim.instalar();
+        KusabiEsqueleto.instalarArmadura();
         KusabiMovimentoCliente.iniciar();
         teclaTravar = new KeyBinding("key.kusabi.travar", Keyboard.KEY_R, "key.categories.kusabi");
         teclaTrocar = new KeyBinding("key.kusabi.trocar", Keyboard.KEY_V, "key.categories.kusabi");
