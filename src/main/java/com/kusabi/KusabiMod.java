@@ -34,7 +34,7 @@ import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 import net.minecraftforge.fml.common.registry.GameRegistry;
 
-@Mod(modid = KusabiMod.ID, name = "Kusabimaru", version = "0.5")
+@Mod(modid = KusabiMod.ID, name = "Kusabimaru", version = "0.6")
 @Mod.EventBusSubscriber(modid = KusabiMod.ID)
 public class KusabiMod {
     public static final String ID = "kusabi";

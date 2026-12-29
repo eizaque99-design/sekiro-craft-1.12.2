@@ -6,6 +6,8 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.entity.EntityPlayerSP;
 import net.minecraft.client.model.ModelBase;
 import net.minecraft.client.model.ModelPlayer;
+import net.minecraft.client.model.ModelRenderer;
+import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.entity.RenderLivingBase;
 import net.minecraft.client.renderer.entity.RenderPlayer;
 import net.minecraft.entity.Entity;
@@ -13,6 +15,9 @@ import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.RayTraceResult;
+import net.minecraft.util.math.Vec3d;
+import net.minecraftforge.client.event.RenderPlayerEvent;
+import net.minecraftforge.fml.common.eventhandler.EventPriority;
 import net.minecraftforge.client.event.MouseEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.common.ObfuscationReflectionHelper;
@@ -23,30 +28,42 @@ import net.minecraftforge.fml.relauncher.Side;
 /** Lado do cliente: clique do combo e animacoes do corpo. */
 @Mod.EventBusSubscriber(value = Side.CLIENT, modid = KusabiMod.ID)
 public class KusabiAnim {
-    // Pose: braco direito x,y,z | braco esquerdo x,y,z | tronco y | perna direita x | perna esquerda x
-    // Cada linha: momento (0 a 1) + pose. Angulos em radianos.
+    // Cada linha e um quadro. Direcoes em graus: az 0 = frente, 90 = direita; el + = para cima.
+    // momento | braco direito az,el | lamina az,el | braco esquerdo az,el |
+    // torcao do tronco (rad) | perna direita, esquerda (rad) | giro, inclinacao (graus) | abaixa (blocos)
     private static final float[][][] GOLPES = {
-        { // 1: diagonal descendente (alto direita -> baixo esquerda)
-            {0.00F, -1.00F, -0.10F,  0.10F,  0.00F, 0F, -0.10F,  0.00F,  0.00F, 0.00F},
-            {0.30F, -2.70F,  0.60F,  0.50F, -0.60F, 0F, -0.30F,  0.50F,  0.15F, -0.15F},
-            {0.55F, -0.90F, -0.60F, -0.10F,  0.50F, 0F, -0.35F, -0.35F, -0.45F, 0.35F},
-            {1.00F, -0.45F, -0.75F, -0.25F,  0.60F, 0F, -0.35F, -0.50F, -0.45F, 0.35F},
+        { // 1: diagonal descendente
+            {0.00F,  20, -50,    0,  10,  -20, -80,   0.0F,  0.0F,  0.0F,    0,  0, 0.00F},
+            {0.25F, 110,  55,  160,  30,  -30, -20,   0.6F,  0.2F, -0.2F,    0, -8, 0.00F},
+            {0.60F,   0,   0,  -20,   5, -110, -45,  -0.3F, -0.6F,  0.5F,    0, 14, 0.10F},
+            {1.00F, -55, -45, -100, -20, -140, -35,  -0.6F, -0.6F,  0.5F,    0, 18, 0.12F},
         },
-        { // 2: diagonal ascendente, volta pela mesma trajetoria
-            {0.00F, -0.45F, -0.75F, -0.25F,  0.60F, 0F, -0.35F, -0.50F, -0.45F, 0.35F},
-            {0.30F, -0.30F, -0.85F, -0.30F,  0.60F, 0F, -0.35F, -0.60F, -0.45F, 0.35F},
-            {0.58F, -2.20F,  0.30F,  0.40F,  0.20F, 0F, -0.30F,  0.30F, -0.20F, 0.20F},
-            {1.00F, -2.80F,  0.60F,  0.55F, -0.20F, 0F, -0.30F,  0.45F, -0.10F, 0.10F},
+        { // 2: diagonal ascendente, termina no alto
+            {0.00F, -55, -45, -100, -20, -140, -35,  -0.6F, -0.6F,  0.5F,    0, 18, 0.12F},
+            {0.50F,   0,   5,  -10,  40, -110, -40,   0.1F, -0.5F,  0.4F,    0,  8, 0.08F},
+            {1.00F,  60,  75,  150,  35,  -70, -45,   0.6F, -0.3F,  0.3F,    0, -6, 0.00F},
         },
-        { // 3 (provisorio): corte vertical com as duas maos
-            {0.00F, -2.80F,  0.60F,  0.55F, -0.20F, 0F, -0.30F,  0.45F, -0.10F, 0.10F},
-            {0.40F, -3.00F, -0.20F,  0.00F, -3.00F, 0.4F, 0F,    0.00F,  0.20F, -0.20F},
-            {0.60F, -0.60F, -0.30F,  0.00F, -0.60F, 0.5F, 0F,    0.00F, -0.70F, 0.55F},
-            {1.00F, -0.45F, -0.30F,  0.00F, -0.45F, 0.5F, 0F,    0.00F, -0.70F, 0.55F},
+        { // 3: giro horario no pe direito com corte horizontal
+            {0.00F,  60,  75,  150,  35,  -70, -45,   0.6F, -0.3F,  0.3F,    0, -6, 0.00F},
+            {0.18F,  95,   0,   20,   0, -120, -20,   0.3F, -0.9F,  0.9F,    0, 22, 0.25F},
+            {0.80F,  70,   0,  -10,   0, -120, -20,  -0.2F, -0.9F,  0.9F,  360, 22, 0.25F},
+            {1.00F,  90,   0,   20,   0, -110, -30,   0.4F, -0.8F,  0.7F,  360, 16, 0.18F},
+        },
+        { // 4: horizontal da direita para a esquerda ate atras
+            {0.00F,  90,   0,   20,   0, -110, -30,   0.4F, -0.8F,  0.7F,    0, 16, 0.18F},
+            {0.25F, 110,   5,   80,   5, -100, -30,   0.7F, -0.6F,  0.5F,    0,  8, 0.12F},
+            {0.65F,   0,   0,  -60,   0, -130, -30,  -0.4F, -0.7F,  0.6F,    0, 18, 0.15F},
+            {1.00F, -70,  -5, -165,  -5, -140, -30,  -0.9F, -0.6F,  0.5F,    0, 14, 0.12F},
+        },
+        { // 5: vertical potente terminando no joelho
+            {0.00F, -70,  -5, -165,  -5, -140, -30,  -0.9F, -0.6F,  0.5F,    0, 14, 0.12F},
+            {0.40F,   0,  80,  180,  10,   25,  75,   0.0F, -0.2F,  0.2F,    0,-18, 0.00F},
+            {0.58F,   0, -30,    0,  30,   30, -30,   0.0F, -1.4F,  1.2F,    0, 32, 0.45F},
+            {1.00F,   0, -55,    0,  10,   30, -55,   0.0F, -1.4F,  1.2F,    0, 36, 0.48F},
         },
     };
-    private static final float ENTRADA = 3F;  // ticks para sair da pose anterior
-    private static final float SEGURA = 4F;   // ticks parado no fim do golpe
+    private static final float[] SEGURA = {3F, 3F, 2F, 3F, 8F}; // ticks parado no fim
+    private static final float ENTRADA = 2F;  // ticks para sair da pose anterior
     private static final float SAIDA = 6F;    // ticks para voltar ao normal
 
     private static final class Anim {
@@ -85,7 +102,7 @@ public class KusabiAnim {
             // pequeno avanco no proprio jogador, com colisao normal do jogo
             if (ent == mc.player && ent.onGround) {
                 float yaw = ent.rotationYaw * 0.017453292F;
-                double forca = etapa == 2 ? 0.30D : 0.18D;
+                double forca = etapa == KusabiCombo.FINAL ? 0.60D : 0.38D;
                 ent.motionX -= MathHelper.sin(yaw) * forca;
                 ent.motionZ += MathHelper.cos(yaw) * forca;
             }
@@ -150,6 +167,96 @@ public class KusabiAnim {
         return de + (para - de) * peso;
     }
 
+    /** Angulo entre a pose "de" e "para" pelo caminho mais curto. */
+    private static float angulo(float de, float para, float peso) {
+        return de + (float) Math.IEEEremainder(para - de, Math.PI * 2) * peso;
+    }
+
+    private static Vec3d direcao(float az, float el) {
+        double a = Math.toRadians(az), e = Math.toRadians(el);
+        return new Vec3d(-Math.sin(a) * Math.cos(e), -Math.sin(e), -Math.cos(a) * Math.cos(e));
+    }
+
+    /** Gira o braco para apontar em "braco", com a lamina (perpendicular) voltada para "lamina". */
+    private static void apontar(ModelRenderer parte, Vec3d braco, Vec3d lamina, float peso) {
+        Vec3d b = lamina.subtract(braco.scale(lamina.dotProduct(braco)));
+        if (b.lengthSquared() < 1.0E-4D) {
+            Vec3d cima = new Vec3d(0, -1, 0);
+            b = cima.subtract(braco.scale(cima.dotProduct(braco)));
+        }
+        Vec3d cz = b.normalize().scale(-1);
+        Vec3d cx = braco.crossProduct(cz);
+        double seno = MathHelper.clamp(-cx.z, -1D, 1D);
+        float y = (float) Math.asin(seno);
+        float x, z;
+        if (Math.abs(seno) < 0.999D) {
+            x = (float) MathHelper.atan2(braco.z, cz.z);
+            z = (float) MathHelper.atan2(cx.y, cx.x);
+        } else {
+            x = (float) MathHelper.atan2(-cz.y, braco.y);
+            z = 0F;
+        }
+        parte.rotateAngleX = angulo(parte.rotateAngleX, x, peso);
+        parte.rotateAngleY = angulo(parte.rotateAngleY, y, peso);
+        parte.rotateAngleZ = angulo(parte.rotateAngleZ, z, peso);
+    }
+
+    /** Calcula a pose do momento; devolve null quando a animacao acabou. */
+    private static Anim atualizar(Entity ent, float idade) {
+        Anim a = anims.get(ent.getEntityId());
+        if (a == null) return null;
+        float t = Math.max(0F, idade - a.inicio);
+        int dur = KusabiCombo.DURACAO[a.etapa];
+        float peso = 1F - suave((t - dur - SEGURA[a.etapa]) / SAIDA);
+        if (peso <= 0F) {
+            a.peso = 0F;
+            return null;
+        }
+        float[] p = pose(GOLPES[a.etapa], Math.min(1F, t / dur));
+        float entrada = suave(t / ENTRADA);
+        if (a.origem != null) {
+            for (int k = 0; k < p.length; k++) {
+                if (k != 9) p[k] = mistura(a.origem[k], p[k], entrada); // 9 = giro
+            }
+        } else {
+            peso *= entrada;
+        }
+        if (entrada >= 1F) a.origem = null;
+        a.atual = p;
+        a.peso = peso;
+        return a;
+    }
+
+    // ---------------- Giro, inclinacao e agachamento do corpo inteiro ----------------
+    private static boolean empurrado;
+
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void antesDoCorpo(RenderPlayerEvent.Pre e) {
+        EntityPlayer ent = e.getEntityPlayer();
+        float parcial = e.getPartialRenderTick();
+        Anim a = atualizar(ent, ent.ticksExisted + parcial);
+        empurrado = a != null;
+        if (a == null) return;
+        float yaw = ent.prevRenderYawOffset
+                + MathHelper.wrapDegrees(ent.renderYawOffset - ent.prevRenderYawOffset) * parcial;
+        float giro = MathHelper.wrapDegrees(a.atual[9]) * a.peso;
+        GlStateManager.pushMatrix();
+        GlStateManager.translate(e.getX(), e.getY() - a.atual[11] * a.peso, e.getZ());
+        GlStateManager.rotate(-yaw, 0F, 1F, 0F);
+        GlStateManager.rotate(-giro, 0F, 1F, 0F);             // negativo = sentido horario
+        GlStateManager.translate(0F, 0.7F, 0F);
+        GlStateManager.rotate(a.atual[10] * a.peso, 1F, 0F, 0F); // coluna para a frente
+        GlStateManager.translate(0F, -0.7F, 0F);
+        GlStateManager.rotate(yaw, 0F, 1F, 0F);
+        GlStateManager.translate(-e.getX(), -e.getY(), -e.getZ());
+    }
+
+    @SubscribeEvent
+    public static void depoisDoCorpo(RenderPlayerEvent.Post e) {
+        if (empurrado) GlStateManager.popMatrix();
+        empurrado = false;
+    }
+
     public static class ModeloOkami extends ModelPlayer {
         ModeloOkami(boolean bracoFino) {
             super(0F, bracoFino);
@@ -159,25 +266,10 @@ public class KusabiAnim {
         public void setRotationAngles(float limbSwing, float limbSwingAmount, float idade,
                                       float yawCabeca, float pitchCabeca, float escala, Entity ent) {
             super.setRotationAngles(limbSwing, limbSwingAmount, idade, yawCabeca, pitchCabeca, escala, ent);
-            Anim a = anims.get(ent.getEntityId());
+            Anim a = atualizar(ent, idade);
             if (a == null) return;
-            float t = Math.max(0F, idade - a.inicio);
-            int dur = KusabiCombo.DURACAO[a.etapa];
-            float peso = 1F - suave((t - dur - SEGURA) / SAIDA);
-            if (peso <= 0F) {
-                a.peso = 0F;
-                return;
-            }
-            float[] p = pose(GOLPES[a.etapa], Math.min(1F, t / dur));
-            float entrada = suave(t / ENTRADA);
-            if (a.origem != null) {
-                for (int k = 0; k < p.length; k++) p[k] = mistura(a.origem[k], p[k], entrada);
-            } else {
-                peso *= entrada;
-            }
-            if (entrada >= 1F) a.origem = null;
-            a.atual = p;
-            a.peso = peso;
+            float[] p = a.atual;
+            float peso = a.peso;
 
             float tronco = p[6] * peso;
             bipedBody.rotateAngleY = tronco;
@@ -186,17 +278,14 @@ public class KusabiAnim {
             bipedLeftArm.rotationPointX = MathHelper.cos(tronco) * 5F;
             bipedLeftArm.rotationPointZ = -MathHelper.sin(tronco) * 5F;
 
-            bipedRightArm.rotateAngleX = mistura(bipedRightArm.rotateAngleX, p[0], peso);
-            bipedRightArm.rotateAngleY = mistura(bipedRightArm.rotateAngleY, p[1] + tronco, peso);
-            bipedRightArm.rotateAngleZ = mistura(bipedRightArm.rotateAngleZ, p[2], peso);
-            bipedLeftArm.rotateAngleX = mistura(bipedLeftArm.rotateAngleX, p[3], peso);
-            bipedLeftArm.rotateAngleY = mistura(bipedLeftArm.rotateAngleY, p[4] + tronco, peso);
-            bipedLeftArm.rotateAngleZ = mistura(bipedLeftArm.rotateAngleZ, p[5], peso);
+            apontar(bipedRightArm, direcao(p[0], p[1]), direcao(p[2], p[3]), peso);
+            apontar(bipedLeftArm, direcao(p[4], p[5]), direcao(0F, 0F), peso);
 
-            // as pernas so fazem a base quando o jogador nao esta andando
-            float parado = peso * (1F - Math.min(1F, limbSwingAmount * 2F));
-            bipedRightLeg.rotateAngleX = mistura(bipedRightLeg.rotateAngleX, p[7], parado);
-            bipedLeftLeg.rotateAngleX = mistura(bipedLeftLeg.rotateAngleX, p[8], parado);
+            // no giro e no final as pernas sempre fazem a base
+            boolean base = a.etapa == KusabiCombo.GIRO || a.etapa == KusabiCombo.FINAL;
+            float pernas = base ? peso : peso * (1F - Math.min(1F, limbSwingAmount * 2F));
+            bipedRightLeg.rotateAngleX = mistura(bipedRightLeg.rotateAngleX, p[7], pernas);
+            bipedLeftLeg.rotateAngleX = mistura(bipedLeftLeg.rotateAngleX, p[8], pernas);
 
             // camadas da skin acompanham
             ModelBase.copyModelAngles(bipedBody, bipedBodyWear);
