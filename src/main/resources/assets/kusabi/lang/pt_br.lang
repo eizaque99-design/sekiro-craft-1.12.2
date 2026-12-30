@@ -7,13 +7,6 @@ key.kusabi.trocar=Trocar de alvo
 key.categories.kusabi=Kusabimaru
 key.kusabi.agachar=Agachar
 item.lamina_mortal.name=Lâmina Mortal
-
-advancement.kusabi.sekiro=SEKIRO
+entity.kusabi.ogro.name=Ogro Acorrentado
+advancement.kusabi.sekiro=Sekiro
 advancement.kusabi.sekiro.desc=Mesmo sem um braço, a jornada continua.
-
-item.protese_shinobi.name=Prótese Shinobi
-
-key.kusabi.arvore=Árvore de habilidades
-
-item.katana_errante.name=Katana do Samurai Errante
-entity.kusabi.samurai_errante.name=Samurai Errante

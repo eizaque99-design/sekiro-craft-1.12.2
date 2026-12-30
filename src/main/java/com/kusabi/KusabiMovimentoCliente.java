@@ -98,7 +98,8 @@ public class KusabiMovimentoCliente {
         in.moveForward = agachar ? frente * 0.3F : frente;
         in.moveStrafe = agachar ? lado * 0.3F : lado;
 
-        boolean livre = !agachar && !p.isHandActive() && !KusabiMod.Postura.quebrada(p);
+        boolean livre = !agachar && !p.isHandActive() && !KusabiMod.Postura.quebrada(p)
+                && !KusabiBracoCliente.caido(p);
         if (shift && !shiftAntes && livre && dashRecarga <= 0 && (p.onGround || !dashNoAr)) {
             dash(p, frente, lado);
         }

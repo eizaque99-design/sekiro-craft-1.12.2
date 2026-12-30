@@ -142,18 +142,9 @@ public class KusabiAnim {
         Minecraft mc = Minecraft.getMinecraft();
         EntityPlayerSP p = mc.player;
         if (p == null || mc.currentScreen != null || !e.isButtonstate() || p.isSpectator()
-                || e.getButton() != mc.gameSettings.keyBindAttack.getKeyCode() + 100) return;
-
-        // RMB mantém a defesa ativa; o primeiro LMB converte a defesa na Mortal Draw.
-        // A troca e a validação de desbloqueio/equipamento acontecem no servidor.
-        if (p.isHandActive() && p.getActiveItemStack().getItem() == KusabiMod.KUSABIMARU
-                && p.getHeldItemMainhand().getItem() == KusabiMod.KUSABIMARU) {
-            e.setCanceled(true);
-            if (KusabiExtras.rede != null) KusabiExtras.rede.sendToServer(new KusabiHabilidades.Acao(3));
-            return;
-        }
-        if (p.getHeldItemMainhand().getItem() != KusabiMod.KUSABIMARU
-                && p.getHeldItemMainhand().getItem() != KusabiLamina.LAMINA) return;
+                || e.getButton() != mc.gameSettings.keyBindAttack.getKeyCode() + 100
+                || (p.getHeldItemMainhand().getItem() != KusabiMod.KUSABIMARU
+                && p.getHeldItemMainhand().getItem() != KusabiLamina.LAMINA)) return;
         RayTraceResult mira = mc.objectMouseOver;
         int alvo = -1;
         if (mira != null) {
@@ -387,6 +378,7 @@ public class KusabiAnim {
 
     public static class ModeloOkami extends ModelPlayer {
         private final KusabiEsqueleto.Juntas juntas, mangas;
+        private final ModelRenderer coto; // ombro sem o braco esquerdo
 
         ModeloOkami(boolean bracoFino) {
             super(0F, bracoFino);
@@ -396,6 +388,11 @@ public class KusabiAnim {
                     40, 16, 32, 48, 0, 16, 16, 48, xDireito, -1F, larg, 0F);
             mangas = divide(bipedRightArmwear, bipedLeftArmwear, bipedRightLegwear, bipedLeftLegwear,
                     40, 32, 48, 48, 0, 32, 0, 48, xDireito, -1F, larg, 0.25F);
+            coto = new ModelRenderer(this, 32, 48);
+            coto.addBox(4F, 0F, -2F, 2, 4, 4);
+            coto.setTextureOffset(32, 48).addBox(4F, 3F, -2F, 2, 1, 4, 0.2F); // amarra da manga
+            coto.showModel = false;
+            bipedBody.addChild(coto);
         }
 
         private KusabiEsqueleto.Juntas divide(ModelRenderer bd, ModelRenderer be, ModelRenderer pd,
@@ -421,11 +418,9 @@ public class KusabiAnim {
             super.setRotationAngles(limbSwing, limbSwingAmount, idade, yawCabeca, pitchCabeca, escala, ent);
             juntas.zerar();
             animar(this, juntas, ent, limbSwing, limbSwingAmount, idade);
-            boolean semAntebraco = ent instanceof EntityPlayer
-                    && KusabiCliente.semAntebraco(ent.getEntityId());
-            // Esconde somente o antebraco e a mao esquerdos; ombro e braco superior permanecem.
-            juntas.cotoveloE.showModel = !semAntebraco;
-            mangas.cotoveloE.showModel = !semAntebraco;
+            KusabiBracoCliente.posar(this, juntas, ent, idade);
+            coto.showModel = KusabiBracoCliente.semBraco(ent);
+            if (coto.showModel) bipedLeftArm.showModel = bipedLeftArmwear.showModel = false;
             juntas.copiarPara(mangas);
             copiarCamadas(this);
         }

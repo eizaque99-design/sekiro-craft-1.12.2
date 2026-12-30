@@ -87,7 +87,8 @@ public class KusabiEsqueleto {
             juntas.zerar();
             if (ent instanceof EntityPlayer) {
                 KusabiAnim.animar(this, juntas, ent, balanco, forca, idade);
-                juntas.cotoveloE.showModel = !KusabiCliente.semAntebraco(ent.getEntityId());
+                KusabiBracoCliente.posar(this, juntas, ent, idade);
+                if (KusabiBracoCliente.semBraco(ent)) bipedLeftArm.showModel = false;
             }
         }
 

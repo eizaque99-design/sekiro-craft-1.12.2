@@ -1,23 +1,12 @@
 {
   "parent": "kusabi:okami",
   "display": {
-    "icon": {
-      "item": "kusabi:kusabimaru"
-    },
-    "title": {
-      "translate": "advancement.kusabi.sekiro"
-    },
-    "description": {
-      "translate": "advancement.kusabi.sekiro.desc"
-    },
+    "icon": { "item": "kusabi:kusabimaru" },
+    "title": { "translate": "advancement.kusabi.sekiro" },
+    "description": { "translate": "advancement.kusabi.sekiro.desc" },
     "frame": "challenge",
     "show_toast": true,
-    "announce_to_chat": true,
-    "hidden": false
+    "announce_to_chat": true
   },
-  "criteria": {
-    "renascer": {
-      "trigger": "minecraft:impossible"
-    }
-  }
+  "criteria": { "perda": { "trigger": "minecraft:impossible" } }
 }
