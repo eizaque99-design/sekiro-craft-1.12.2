@@ -36,8 +36,8 @@ import net.minecraftforge.fml.common.gameevent.TickEvent;
  */
 @Mod.EventBusSubscriber(modid = KusabiMod.ID)
 public class KusabiConstrucoes implements IWorldGenerator {
-    static final int REGIAO_CASTELO = 40;   // um castelo por quadrado de 40x40 chunks
-    static final int REGIAO_MENOR = 14;
+    static int REGIAO_CASTELO = 40;   // um castelo por quadrado de 40x40 chunks
+    static int REGIAO_MENOR = 14;
     static final int BLOCOS_POR_TICK = 5000;
     private static final int[] DESNIVEL = {9, 5, 5, 4};
     private static final String[] NOMES = {"castelo", "vila", "santuario", "posto"};
@@ -53,6 +53,19 @@ public class KusabiConstrucoes implements IWorldGenerator {
         int margem = tam / 4;
         return new int[]{rx * tam + margem + r.nextInt(tam - 2 * margem),
                 rz * tam + margem + r.nextInt(tam - 2 * margem)};
+    }
+
+    /** Ha um castelo ou vila sorteado perto deste chunk? Evita construcoes sobrepostas. */
+    static boolean perto(World w, int cx, int cz) {
+        int[][] tipos = {{REGIAO_CASTELO, 1, 10}, {REGIAO_MENOR, 2, 4}}; // regiao, sal, distancia
+        for (int[] t : tipos) {
+            int rx = Math.floorDiv(cx, t[0]), rz = Math.floorDiv(cz, t[0]);
+            for (int i = -1; i <= 1; i++) for (int k = -1; k <= 1; k++) {
+                int[] c = sorteio(w.getSeed(), rx + i, rz + k, t[0], t[1]);
+                if (Math.abs(c[0] - cx) <= t[2] && Math.abs(c[1] - cz) <= t[2]) return true;
+            }
+        }
+        return false;
     }
 
     @Override

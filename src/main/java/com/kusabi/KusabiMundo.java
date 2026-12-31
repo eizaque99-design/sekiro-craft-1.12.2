@@ -22,7 +22,7 @@ import net.minecraftforge.fml.common.IWorldGenerator;
 
 /** Estruturas feudais compactas. Cada construcao fica dentro do chunk que a iniciou. */
 public class KusabiMundo implements IWorldGenerator {
-    static final String[] TIPOS = {"santuario", "pagode", "torre", "portao", "templo"};
+    static final String[] TIPOS = {"pagode", "torre", "portao", "templo"};
 
     private static final IBlockState PEDRA = Blocks.STONEBRICK.getDefaultState();
     private static final IBlockState MUSGO = Blocks.STONEBRICK.getDefaultState()
@@ -46,10 +46,9 @@ public class KusabiMundo implements IWorldGenerator {
         int x = chunkX * 16 + 8;
         int z = chunkZ * 16 + 8;
 
-        if (sorteado(world, chunkX, chunkZ, KusabiConfig.regiaoCastelo, 7001L)) {
-            construir(world, x, z, "castelo", random);
-        } else if (sorteado(world, chunkX, chunkZ, KusabiConfig.regiaoEstruturas, 9001L)) {
-            construir(world, x, z, TIPOS[random.nextInt(TIPOS.length)], random);
+        if (sorteado(world, chunkX, chunkZ, KusabiConfig.regiaoEstruturas, 9001L)) {
+            if (!KusabiConstrucoes.perto(world, chunkX, chunkZ))
+                construir(world, x, z, TIPOS[random.nextInt(TIPOS.length)], random);
         } else if (sorteado(world, chunkX, chunkZ, KusabiConfig.regiaoPonte, 5001L)) {
             ponteSePossivel(world, chunkX * 16 + 16, chunkZ * 16 + 16, random.nextBoolean());
         }

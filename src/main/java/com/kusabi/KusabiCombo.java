@@ -108,7 +108,7 @@ public class KusabiCombo {
         return mortalPermitida && p.isEntityAlive() && !p.isSpectator() && !p.isHandActive()
                 && p.getHeldItemMainhand().getItem()
                         == (etapa >= MORTAL ? KusabiLamina.LAMINA : KusabiMod.KUSABIMARU)
-                && !KusabiMod.Postura.quebrada(p);
+                && !KusabiMod.Postura.quebrada(p) && KusabiBraco.caido(p) == 0;
     }
 
     static void clicar(EntityPlayerMP p, int alvo) {

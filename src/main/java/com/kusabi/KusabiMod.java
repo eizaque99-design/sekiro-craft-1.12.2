@@ -38,7 +38,7 @@ import net.minecraftforge.fml.relauncher.SideOnly;
 import net.minecraftforge.fml.common.registry.GameRegistry;
 import net.minecraftforge.fml.common.registry.EntityRegistry;
 
-@Mod(modid = KusabiMod.ID, name = "Kusabimaru", version = "1.2")
+@Mod(modid = KusabiMod.ID, name = "Kusabimaru", version = "1.3")
 @Mod.EventBusSubscriber(modid = KusabiMod.ID)
 public class KusabiMod {
     public static final String ID = "kusabi";
@@ -63,7 +63,7 @@ public class KusabiMod {
         // renderizador de entidade precisa ser registrado aqui, antes do init
         if (e.getSide().isClient()) KusabiSamuraiRender.registrar();
         EntityRegistry.registerModEntity(new ResourceLocation(ID, "samurai_errante"),
-                EntitySamuraiErrante.class, "samurai_errante", 1, this, 64, 3, true,
+                EntitySamuraiErrante.class, "samurai_errante", 2, this, 64, 3, true,
                 0x29252A, 0x8C2424);
     }
 
@@ -71,6 +71,8 @@ public class KusabiMod {
     public void iniciar(FMLInitializationEvent e) {
         KusabiExtras.registrarRede();
         GameRegistry.registerWorldGenerator(new KusabiMundo(), 10);
+        GameRegistry.registerWorldGenerator(new KusabiConstrucoes(), 20);
+        KusabiBraco.registrarRede();
         if (e.getSide().isClient()) KusabiCliente.iniciar();
     }
 
@@ -179,10 +181,8 @@ public class KusabiMod {
         @Override
         public ActionResult<ItemStack> onItemRightClick(World world, EntityPlayer player, EnumHand hand) {
             ItemStack stack = player.getHeldItem(hand);
-            if (!player.getEntityData().getBoolean("kusabi_sekiro_braco")
-                    || player.getEntityData().getBoolean("kusabi_sekiro_protese")
-                    || !KusabiExtras.podeInstalarProthese(player)) {
-                if (world.isRemote) player.sendStatusMessage(
+            if (!world.isRemote && (!KusabiBraco.semBraco(player) || !KusabiExtras.podeInstalarProthese(player))) {
+                player.sendStatusMessage(
                         new TextComponentString("A prótese não pode ser instalada neste estado."), true);
                 return new ActionResult<>(EnumActionResult.FAIL, stack);
             }
@@ -190,6 +190,7 @@ public class KusabiMod {
 
             player.getEntityData().setBoolean("kusabi_sekiro_protese", true);
             stack.shrink(1);
+            KusabiBraco.restaurar((net.minecraft.entity.player.EntityPlayerMP) player);
             KusabiExtras.sincronizarBraco(player);
             player.sendMessage(new TextComponentString("A Prótese Shinobi foi instalada. Seu braço agora está revestido e a segunda mão está funcional."));
             return new ActionResult<>(EnumActionResult.SUCCESS, stack);

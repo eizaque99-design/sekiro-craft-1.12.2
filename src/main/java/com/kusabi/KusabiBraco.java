@@ -104,6 +104,9 @@ public class KusabiBraco {
 
     private static void perder(EntityPlayerMP p) {
         definir(p, true);
+        p.getEntityData().setBoolean("kusabi_sekiro_protese", false);
+        p.getEntityData().setBoolean("kusabi_sekiro_protese_entregue", false);
+        KusabiExtras.sincronizarBraco(p);
         derrubar(p, QUEDA_PERDA);
         p.addPotionEffect(new PotionEffect(MobEffects.RESISTANCE, QUEDA_PERDA + 20, 4, false, false));
         if (p.world instanceof WorldServer) {

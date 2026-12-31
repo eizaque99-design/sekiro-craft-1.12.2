@@ -18,7 +18,7 @@ public class KusabiComando extends CommandBase {
 
     @Override
     public String getUsage(ICommandSender sender) {
-        return "/kusabi templo  |  /kusabi gerar <santuario|pagode|torre|portao|templo|castelo|samurai>";
+        return "/kusabi <castelo|vila|santuario|posto|localizar|ogro|braco|templo>  |  /kusabi gerar <pagode|torre|portao|samurai>";
     }
 
     @Override
@@ -29,6 +29,11 @@ public class KusabiComando extends CommandBase {
     @Override
     public void execute(MinecraftServer server, ICommandSender sender, String[] args)
             throws CommandException {
+        // castelo, vila, santuario, posto, localizar, ogro e braco
+        if (args.length == 1 && !"templo".equalsIgnoreCase(args[0])) {
+            new KusabiConstrucoes.Comando().execute(server, sender, args);
+            return;
+        }
         boolean gerar = args.length == 2 && "gerar".equalsIgnoreCase(args[0]);
         if (!gerar && (args.length != 1 || !"templo".equalsIgnoreCase(args[0]))) {
             throw new CommandException("Uso: " + getUsage(sender));

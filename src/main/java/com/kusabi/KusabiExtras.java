@@ -8,11 +8,8 @@ import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.ResourceLocation;
-import net.minecraft.util.EnumHand;
 import net.minecraftforge.event.entity.living.LivingEvent;
-import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
-import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.gameevent.TickEvent;
@@ -111,7 +108,6 @@ public class KusabiExtras {
         if (e.phase != TickEvent.Phase.END || e.player.world.isRemote) return;
         EntityPlayer p = e.player;
         recuperar(p);
-        bloquearSegundaMao(p);
         if (p instanceof EntityPlayerMP && p.ticksExisted % 10 == 0) {
             EntityPlayerMP mp = (EntityPlayerMP) p;
             boolean okami = conquista(mp);
@@ -153,55 +149,17 @@ public class KusabiExtras {
     }
 
 
-    /**
-     * Sem o antebraco, a mao secundaria fica indisponivel. Se algum caminho do
-     * inventario ainda conseguir colocar um item nela, devolvemos o proprio
-     * ItemStack ao inventario (sem reconstruir a pilha e sem perder NBT).
-     */
-    private static void bloquearSegundaMao(EntityPlayer p) {
-        if (!p.getEntityData().getBoolean(DADO_BRACO)
-                || p.getEntityData().getBoolean(DADO_PROTESE)) return;
-
-        ItemStack stack = p.inventory.offHandInventory.get(0);
-        if (stack.isEmpty()) return;
-
-        // Retira primeiro da mao secundaria para que exista apenas uma copia.
-        p.inventory.offHandInventory.set(0, ItemStack.EMPTY);
-
-        // O metodo insere o proprio stack e reduz sua quantidade conforme couber.
-        // Se houver espaço parcial ou nenhum espaço, o restante continua no stack.
-        boolean inserido = p.inventory.addItemStackToInventory(stack);
-        if (!inserido && !stack.isEmpty()) {
-            // O drop é o fallback vanilla para o restante que não coube.
-            p.dropItem(stack, false);
-        }
-    }
-
-    @SubscribeEvent
-    public static void impedirUsoDaSegundaMao(PlayerInteractEvent e) {
-        EntityPlayer p = e.getEntityPlayer();
-        if (!p.world.isRemote && p.getEntityData().getBoolean(DADO_BRACO)
-                && !p.getEntityData().getBoolean(DADO_PROTESE)
-                && e.getHand() == EnumHand.OFF_HAND) {
-            e.setCanceled(true);
-        }
-    }
-
     // ---------------- Consequencia permanente: SEKIRO ----------------
-    private static final String DADO_BRACO = "kusabi_sekiro_braco";
-    private static final String DADO_PENDENTE = "kusabi_sekiro_pendente";
     private static final String DADO_PROTESE = "kusabi_sekiro_protese";
     private static final String DADO_PROTESE_ENTREGUE = "kusabi_sekiro_protese_entregue";
 
     private static boolean semAntebraco(EntityPlayer p) {
-        return p.getEntityData().getBoolean(DADO_BRACO)
-                && !p.getEntityData().getBoolean(DADO_PROTESE);
+        return KusabiBraco.semBraco(p);
     }
 
     /** Entrega uma única prótese depois que SEKIRO foi realmente desbloqueada. */
     private static void entregarProtheseSeLiberada(EntityPlayerMP p) {
-        if (!p.getEntityData().getBoolean(DADO_BRACO)
-                || p.getEntityData().getBoolean(DADO_PROTESE)
+        if (!KusabiBraco.semBraco(p)
                 || p.getEntityData().getBoolean(DADO_PROTESE_ENTREGUE)
                 || !temSekiro(p)) return;
 
@@ -261,21 +219,6 @@ public class KusabiExtras {
         }
     }
 
-    /** Marca a primeira morte que acontece depois de o jogador obter Ōkami. */
-    @SubscribeEvent
-    public static void aoMorrer(LivingDeathEvent e) {
-        if (e.getEntityLiving().world.isRemote
-                || !(e.getEntityLiving() instanceof EntityPlayerMP)) return;
-
-        EntityPlayerMP p = (EntityPlayerMP) e.getEntityLiving();
-        if (p.getEntityData().getBoolean(DADO_BRACO)
-                || p.getEntityData().getBoolean(DADO_PENDENTE)) return;
-
-        if (temOkami(p)) {
-            p.getEntityData().setBoolean(DADO_PENDENTE, true);
-        }
-    }
-
     /** Copia o estado para a nova entidade de jogador criada apos a morte. */
     @SubscribeEvent
     public static void clonarJogador(PlayerEvent.Clone e) {
@@ -284,27 +227,9 @@ public class KusabiExtras {
         EntityPlayer antigo = e.getOriginal();
         EntityPlayer novo = e.getEntityPlayer();
         KusabiHabilidades.copiarProgresso(antigo, novo);
-        boolean perdeu = antigo.getEntityData().getBoolean(DADO_BRACO);
-        boolean pendente = e.isWasDeath()
-                && antigo.getEntityData().getBoolean(DADO_PENDENTE);
-        boolean protese = antigo.getEntityData().getBoolean(DADO_PROTESE);
-        boolean entregue = antigo.getEntityData().getBoolean(DADO_PROTESE_ENTREGUE);
-
-        novo.getEntityData().setBoolean(DADO_BRACO, perdeu || pendente);
-        novo.getEntityData().setBoolean(DADO_PROTESE, protese);
-        novo.getEntityData().setBoolean(DADO_PROTESE_ENTREGUE, entregue);
-        novo.getEntityData().setBoolean(DADO_PENDENTE, false);
-    }
-
-    /** Apos o respawn, concede a conquista e sincroniza o modelo com os clientes. */
-    @SubscribeEvent
-    public static void aposRenascer(net.minecraftforge.fml.common.gameevent.PlayerEvent.PlayerRespawnEvent e) {
-        if (e.player.world.isRemote || !(e.player instanceof EntityPlayerMP)) return;
-        EntityPlayerMP p = (EntityPlayerMP) e.player;
-        if (!p.getEntityData().getBoolean(DADO_BRACO)) return;
-
-        concederSekiro(p);
-        sincronizarBraco(p);
+        novo.getEntityData().setBoolean(DADO_PROTESE, antigo.getEntityData().getBoolean(DADO_PROTESE));
+        novo.getEntityData().setBoolean(DADO_PROTESE_ENTREGUE,
+                antigo.getEntityData().getBoolean(DADO_PROTESE_ENTREGUE));
     }
 
     /** Jogadores que entram depois tambem recebem o estado persistente. */
@@ -332,19 +257,5 @@ public class KusabiExtras {
         EntityPlayerMP observador = (EntityPlayerMP) e.getEntityPlayer();
         rede.sendTo(new BracoEstado(alvo.getEntityId(), semAntebraco(alvo),
                 alvo.getEntityData().getBoolean(DADO_PROTESE)), observador);
-    }
-
-    private static boolean temOkami(EntityPlayerMP p) {
-        Advancement a = p.getServer().getAdvancementManager()
-                .getAdvancement(new ResourceLocation(KusabiMod.ID, "okami"));
-        return a != null && p.getAdvancements().getProgress(a).isDone();
-    }
-
-    private static void concederSekiro(EntityPlayerMP p) {
-        Advancement a = p.getServer().getAdvancementManager()
-                .getAdvancement(new ResourceLocation(KusabiMod.ID, "sekiro"));
-        if (a != null && !p.getAdvancements().getProgress(a).isDone()) {
-            p.getAdvancements().grantCriterion(a, "renascer");
-        }
     }
 }

@@ -143,8 +143,17 @@ public class KusabiAnim {
         EntityPlayerSP p = mc.player;
         if (p == null || mc.currentScreen != null || !e.isButtonstate() || p.isSpectator()
                 || e.getButton() != mc.gameSettings.keyBindAttack.getKeyCode() + 100
-                || (p.getHeldItemMainhand().getItem() != KusabiMod.KUSABIMARU
-                && p.getHeldItemMainhand().getItem() != KusabiLamina.LAMINA)) return;
+                || KusabiBracoCliente.caido(p)) return;
+
+        // defendendo com a Kusabimaru, o clique esquerdo saca a Lamina Mortal
+        if (p.isHandActive() && p.getActiveItemStack().getItem() == KusabiMod.KUSABIMARU
+                && p.getHeldItemMainhand().getItem() == KusabiMod.KUSABIMARU) {
+            e.setCanceled(true);
+            KusabiExtras.rede.sendToServer(new KusabiHabilidades.Acao(3));
+            return;
+        }
+        if (p.getHeldItemMainhand().getItem() != KusabiMod.KUSABIMARU
+                && p.getHeldItemMainhand().getItem() != KusabiLamina.LAMINA) return;
         RayTraceResult mira = mc.objectMouseOver;
         int alvo = -1;
         if (mira != null) {
