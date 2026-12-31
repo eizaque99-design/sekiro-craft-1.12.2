@@ -27,7 +27,7 @@ public class KusabiOgroCliente {
 
     public static class Render extends RenderLiving<KusabiOgro> {
         Render(RenderManager rm) {
-            super(rm, new Modelo(), 1.2F);
+            super(rm, new Modelo(), 1.7F);
         }
 
         @Override
@@ -37,7 +37,7 @@ public class KusabiOgroCliente {
 
         @Override
         protected void preRenderCallback(KusabiOgro e, float parcial) {
-            GlStateManager.scale(1.6F, 1.6F, 1.6F);
+            GlStateManager.scale(2.3F, 2.3F, 2.3F);
         }
     }
 

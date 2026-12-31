@@ -46,7 +46,7 @@ public class KusabiOgro extends EntityMob {
 
     public KusabiOgro(World world) {
         super(world);
-        setSize(1.6F, 3.3F);
+        setSize(2.3F, 4.7F);
         experienceValue = 80;
         stepHeight = 1F;
     }
@@ -152,10 +152,10 @@ public class KusabiOgro extends EntityMob {
     private void golpear(int tipo) {
         double fx = -Math.sin(Math.toRadians(rotationYaw)), fz = Math.cos(Math.toRadians(rotationYaw));
         for (EntityPlayer p : world.getEntitiesWithinAABB(EntityPlayer.class,
-                getEntityBoundingBox().grow(4D, 1D, 4D))) {
+                getEntityBoundingBox().grow(5.5D, 1D, 5.5D))) {
             double dx = p.posX - posX, dz = p.posZ - posZ, dist = Math.sqrt(dx * dx + dz * dz);
             double frente = dist < 0.01D ? 1D : (dx * fx + dz * fz) / dist;
-            if (dist > 4.5D || frente < (tipo == ESMAGAR ? 0.6D : 0.1D)) continue;
+            if (dist > 6D || frente < (tipo == ESMAGAR ? 0.6D : 0.1D)) continue;
             golpePesado = tipo == ESMAGAR;
             if (p.attackEntityFrom(DamageSource.causeMobDamage(this),
                     golpePesado ? DANO_PESADO : DANO_COMUM)) {
@@ -166,7 +166,7 @@ public class KusabiOgro extends EntityMob {
         }
         if (tipo == ESMAGAR && world instanceof WorldServer) {
             ((WorldServer) world).spawnParticle(EnumParticleTypes.BLOCK_DUST,
-                    posX + fx * 2.5D, posY + 0.2D, posZ + fz * 2.5D, 40, 1.2D, 0.1D, 1.2D, 0.1D,
+                    posX + fx * 3.6D, posY + 0.2D, posZ + fz * 3.6D, 60, 1.7D, 0.1D, 1.7D, 0.1D,
                     net.minecraft.block.Block.getStateId(Blocks.DIRT.getDefaultState()));
             playSound(SoundEvents.ENTITY_GENERIC_EXPLODE, 0.8F, 0.6F);
         }
