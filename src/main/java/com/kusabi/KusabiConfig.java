@@ -8,6 +8,7 @@ public class KusabiConfig {
     static int regiaoEstruturas = 24;
     static int regiaoPonte = 20;
     static float chanceSamurai = 0.7F;
+    static boolean ogroDestroi = true;
 
     static void carregar(File arquivo) {
         Configuration c = new Configuration(arquivo);
@@ -23,6 +24,8 @@ public class KusabiConfig {
                 "Uma tentativa de ponte (so sobre agua) por regiao.");
         chanceSamurai = c.getFloat("chanceSamurai", g, chanceSamurai, 0F, 1F,
                 "Chance de uma estrutura ter samurai guardiao.");
+        ogroDestroi = c.getBoolean("ogroDestroiCenario", "ogro", true,
+                "Os golpes do Ogro quebram blocos (tambem respeita a gamerule mobGriefing).");
         if (c.hasChanged()) c.save();
     }
 }

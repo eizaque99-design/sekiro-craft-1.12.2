@@ -169,6 +169,12 @@ public class KusabiOgroCliente {
             return x * x * (3F - 2F * x);
         }
 
+        /** Sacudida que aparece no impacto e vai sumindo. */
+        private static float tremor(float t, float impacto) {
+            float x = t - impacto;
+            return x < 0F || x > 12F ? 0F : MathHelper.sin(x * 1.6F) * (1F - x / 12F);
+        }
+
         private static float mistura(float a, float b, float p) {
             return a + (b - a) * p;
         }
@@ -189,35 +195,47 @@ public class KusabiOgroCliente {
             float bracoDx = -passo * 0.5F, bracoEx = passo * 0.5F, cotovelo = -0.25F, abre = 0.14F;
 
             float t = o.ataqueCliente + (idade - o.ticksExisted);
+            float cabecada = 0F, gingado = 0F;
             if (o.ataque() == KusabiOgro.ESMAGAR) {
-                // levanta as duas maos, agacha e bate no chao
-                float sobe = rampa(t, 0F, 17F), bate = rampa(t, 19F, 24F), volta = rampa(t, 32F, 40F);
-                float p = 1F - volta;
-                inclina = mistura(mistura(inclina, -0.15F, sobe), 0.95F, bate) * p + inclina * volta;
-                float bracos = mistura(-2.9F * sobe, -0.95F, bate);
-                bracoDx = bracoEx = mistura(bracoDx, bracos, p);
-                cotovelo = mistura(cotovelo, mistura(-0.5F, -0.05F, bate), sobe * p);
-                float agacha = bate * p;
+                // curva o corpo, ergue as maos devagar, desaba e levanta pesado
+                float prepara = rampa(t, 0F, 10F), sobe = rampa(t, 6F, 29F), bate = rampa(t, 31F, 36F);
+                float volta = rampa(t, 45F, 60F), p = 1F - volta;
+                float alto = -3.0F * sobe + 0.45F * prepara * (1F - sobe);
+                bracoDx = mistura(bracoDx, mistura(alto, -0.95F, bate), prepara * p);
+                bracoEx = mistura(bracoEx, mistura(alto, -0.95F, rampa(t, 32F, 37F)), prepara * p);
+                // o antebraco chega atrasado: e o que solta o movimento
+                float atraso = rampa(t, 34F, 41F);
+                float dobra = -0.9F * sobe * (1F - atraso) - 0.05F * atraso;
+                cotovelo = mistura(cotovelo, dobra, prepara * p);
+                inclina = mistura(inclina, mistura(mistura(0.55F, -0.3F, sobe), 1.05F, bate), prepara * p);
+                float agacha = mistura(0.25F * prepara * (1F - sobe), 1F, bate) * p;
                 coxaD = mistura(coxaD, -1.2F, agacha);
                 coxaE = mistura(coxaE, -1.2F, agacha);
                 joelhoD = mistura(joelhoD, 2.1F, agacha);
                 joelhoE = mistura(joelhoE, 2.1F, agacha);
-                desce = 13F * agacha;
-                abre = 0.14F + 0.35F * sobe * (1F - bate);
+                desce = 13F * agacha + tremor(t, 36F) * 1.5F;
+                abre = 0.14F + 0.55F * sobe * (1F - bate) + 0.2F * bate * p;
+                cabecada = -0.35F * sobe * (1F - bate) + tremor(t, 37F) * 0.35F;
+                torce = mistura(torce, 0F, prepara * p);
             } else if (o.ataque() == KusabiOgro.VARRER) {
-                // pisao: ergue a perna direita bem alto e desce com tudo
-                float ergue = rampa(t, 0F, 9F), pisa = rampa(t, 10F, 12F), volta = rampa(t, 18F, 24F);
+                // balanca o peso, ergue a perna bem alto, segura e pisa
+                float peso = rampa(t, 0F, 9F), ergue = rampa(t, 6F, 19F), pisa = rampa(t, 21F, 24F);
+                float volta = rampa(t, 31F, 44F);
                 float alto = ergue * (1F - pisa);
-                coxaD = mistura(coxaD, -1.7F, alto);
-                joelhoD = mistura(joelhoD, 1.9F, alto);
+                gingado = 0.22F * peso * (1F - pisa) - 0.1F * pisa * (1F - volta);
+                coxaD = mistura(coxaD, -1.9F, alto);
+                joelhoD = mistura(joelhoD, 2.0F, alto);
                 float impacto = pisa * (1F - volta);
-                inclina += -0.35F * alto + 0.3F * impacto;
-                desce = 2F * impacto;
-                joelhoE += 0.35F * impacto;
-                coxaE -= 0.2F * impacto;
-                bracoDx += 0.5F * alto;
-                bracoEx -= 0.9F * alto;
-                abre = 0.14F + 0.5F * alto;
+                inclina += -0.5F * alto + 0.45F * impacto;
+                torce += 0.35F * alto - 0.25F * impacto;
+                desce = 3F * impacto + tremor(t, 24F) * 1.5F;
+                joelhoE += 0.3F * peso * (1F - volta) + 0.4F * impacto;
+                coxaE -= 0.3F * impacto;
+                bracoDx += 0.8F * alto - 0.4F * impacto;
+                bracoEx += -1.3F * alto + 0.5F * impacto;
+                cotovelo -= 0.7F * alto;
+                abre = 0.14F + 0.8F * alto + 0.3F * impacto;
+                cabecada = tremor(t, 25F) * 0.35F;
             }
             if (KusabiMod.Postura.quebrada(o)) {
                 inclina = 0.9F;
@@ -230,8 +248,10 @@ public class KusabiOgroCliente {
             raiz.rotationPointY = desce;
             tronco.rotateAngleX = inclina;
             tronco.rotateAngleY = torce;
+            tronco.rotateAngleZ = gingado + onda * 0.06F;
             cabeca.rotateAngleY = yaw * 0.017453292F * 0.6F - torce;
-            cabeca.rotateAngleX = pitch * 0.017453292F * 0.6F - inclina * 0.8F;
+            cabeca.rotateAngleX = pitch * 0.017453292F * 0.6F - inclina * 0.8F + cabecada;
+            cabeca.rotateAngleZ = -gingado * 0.7F;
 
             bracoD.rotateAngleX = bracoDx - inclina;
             bracoE.rotateAngleX = bracoEx - inclina;

@@ -29,8 +29,8 @@ import net.minecraftforge.fml.common.registry.EntityEntryBuilder;
 /** Chained Ogre: guardiao do castelo. Usa o mesmo sistema de postura dos outros mobs. */
 public class KusabiOgro extends EntityMob {
     public static final int NADA = 0, ESMAGAR = 1, VARRER = 2;
-    static final int[] DURACAO = {0, 40, 24};
-    static final int[] IMPACTO = {0, 24, 12};
+    static final int[] DURACAO = {0, 60, 44};
+    static final int[] IMPACTO = {0, 36, 24};
     static final float DANO_PESADO = 12F, DANO_COMUM = 6F;
 
     private static final DataParameter<Integer> ATAQUE =
@@ -165,6 +165,9 @@ public class KusabiOgro extends EntityMob {
             }
             golpePesado = false;
         }
+        // o cenario sofre junto: cratera na frente ou em volta dos pes
+        if (tipo == ESMAGAR) destruir(posX + fx * 3.6D, posZ + fz * 3.6D, 3.2D, 2);
+        else destruir(posX, posZ, 2.8D, 1);
         if (tipo == VARRER && world instanceof WorldServer) {
             ((WorldServer) world).spawnParticle(EnumParticleTypes.BLOCK_DUST, posX, posY + 0.2D, posZ,
                     60, 1.8D, 0.1D, 1.8D, 0.15D,
@@ -176,6 +179,46 @@ public class KusabiOgro extends EntityMob {
                     posX + fx * 3.6D, posY + 0.2D, posZ + fz * 3.6D, 60, 1.7D, 0.1D, 1.7D, 0.1D,
                     net.minecraft.block.Block.getStateId(Blocks.DIRT.getDefaultState()));
             playSound(SoundEvents.ENTITY_GENERIC_EXPLODE, 0.8F, 0.6F);
+        }
+    }
+
+    /**
+     * Quebra blocos no raio do impacto e joga alguns pedacos para o alto.
+     * Respeita a regra mobGriefing e poupa baus, liquidos e blocos muito duros.
+     */
+    private void destruir(double cx, double cz, double raio, int altura) {
+        if (!KusabiConfig.ogroDestroi
+                || !net.minecraftforge.event.ForgeEventFactory.getMobGriefingEvent(world, this)) return;
+        int chao = net.minecraft.util.math.MathHelper.floor(posY + 0.1D);
+        int pedacos = 0;
+        for (BlockPos p : BlockPos.getAllInBox(new BlockPos(cx - raio, chao - 1, cz - raio),
+                new BlockPos(cx + raio, chao + altura, cz + raio))) {
+            double dx = p.getX() + 0.5D - cx, dz = p.getZ() + 0.5D - cz;
+            double dist = Math.sqrt(dx * dx + dz * dz);
+            if (dist > raio) continue;
+            // o piso so lasca em parte, mais no centro
+            if (p.getY() < chao && rand.nextFloat() > 0.55F * (1D - dist / raio)) continue;
+            net.minecraft.block.state.IBlockState estado = world.getBlockState(p);
+            net.minecraft.block.Block bloco = estado.getBlock();
+            float dureza = estado.getBlockHardness(world, p);
+            if (bloco.isAir(estado, world, p) || estado.getMaterial().isLiquid()
+                    || dureza < 0F || dureza > 10F || bloco.hasTileEntity(estado)) continue;
+            if (pedacos < 12 && estado.isFullCube() && rand.nextInt(3) == 0) {
+                world.setBlockToAir(p);
+                net.minecraft.entity.item.EntityFallingBlock voa = new net.minecraft.entity.item.EntityFallingBlock(
+                        world, p.getX() + 0.5D, p.getY() + 0.2D, p.getZ() + 0.5D, estado);
+                voa.fallTime = 1;
+                voa.shouldDropItem = false;
+                voa.motionX = dx * 0.08D;
+                voa.motionZ = dz * 0.08D;
+                voa.motionY = 0.35D + rand.nextDouble() * 0.3D;
+                world.spawnEntity(voa);
+                pedacos++;
+            } else if (rand.nextInt(5) == 0) {
+                world.destroyBlock(p, false); // com som e particulas
+            } else {
+                world.setBlockToAir(p);
+            }
         }
     }
 

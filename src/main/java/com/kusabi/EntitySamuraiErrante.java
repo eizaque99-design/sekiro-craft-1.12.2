@@ -15,6 +15,9 @@ import net.minecraft.entity.monster.EntityMob;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.SharedMonsterAttributes;
 import net.minecraft.inventory.EntityEquipmentSlot;
+import net.minecraft.network.datasync.DataParameter;
+import net.minecraft.network.datasync.DataSerializers;
+import net.minecraft.network.datasync.EntityDataManager;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.DamageSource;
 import net.minecraft.util.EnumHand;
@@ -28,6 +31,13 @@ public class EntitySamuraiErrante extends EntityMob {
     private int ticksBloqueando;
     private int recargaBloqueio;
     private long ultimoDanoPostura;
+    static final int DURACAO_CORTE = 20, IMPACTO_CORTE = 11;
+    private static final DataParameter<Integer> CORTE =
+            EntityDataManager.createKey(EntitySamuraiErrante.class, DataSerializers.VARINT);
+    private static final DataParameter<Boolean> EM_GUARDA =
+            EntityDataManager.createKey(EntitySamuraiErrante.class, DataSerializers.BOOLEAN);
+    private int tempoCorte, descansoCorte, proximoCorte = 1;
+    int corteCliente; // ticks do corte atual, para a animacao
 
     public EntitySamuraiErrante(World world) {
         super(world);
@@ -36,6 +46,28 @@ public class EntitySamuraiErrante extends EntityMob {
         setItemStackToSlot(EntityEquipmentSlot.MAINHAND, new ItemStack(KusabiMod.KATANA_ERRANTE));
         setCustomNameTag("Samurai Errante");
         setAlwaysRenderNameTag(false);
+    }
+
+    @Override
+    protected void entityInit() {
+        super.entityInit();
+        dataManager.register(CORTE, 0);
+        dataManager.register(EM_GUARDA, false);
+    }
+
+    /** 0 = parado, 1 = diagonal, 2 = horizontal. */
+    int corte() {
+        return dataManager.get(CORTE);
+    }
+
+    boolean emGuarda() {
+        return dataManager.get(EM_GUARDA);
+    }
+
+    @Override
+    public void notifyDataManagerChange(DataParameter<?> chave) {
+        super.notifyDataManagerChange(chave);
+        if (CORTE.equals(chave)) corteCliente = 0;
     }
 
     @Override
@@ -72,7 +104,12 @@ public class EntitySamuraiErrante extends EntityMob {
     @Override
     public void onUpdate() {
         super.onUpdate();
-        if (world.isRemote) return;
+        if (world.isRemote) {
+            if (corte() != 0) corteCliente++;
+            return;
+        }
+        dataManager.set(EM_GUARDA, getAttackTarget() != null);
+        atualizarCorte();
 
         if (recargaBloqueio > 0) recargaBloqueio--;
         if (ticksBloqueando > 0) {
@@ -82,7 +119,7 @@ public class EntitySamuraiErrante extends EntityMob {
 
         EntityLivingBase alvo = getAttackTarget();
         if (alvo != null && alvo.isEntityAlive() && getDistanceSq(alvo) <= 16.0D
-                && recargaBloqueio <= 0 && ticksBloqueando <= 0
+                && recargaBloqueio <= 0 && ticksBloqueando <= 0 && corte() == 0
                 && !KusabiMod.Postura.quebrada(this) && rand.nextInt(48) == 0) {
             iniciarBloqueio();
         }
@@ -135,9 +172,36 @@ public class EntitySamuraiErrante extends EntityMob {
 
     @Override
     public boolean attackEntityAsMob(Entity alvo) {
-        if (KusabiMod.Postura.quebrada(this) || estaBloqueando()) return false;
-        swingArm(EnumHand.MAIN_HAND);
-        return super.attackEntityAsMob(alvo);
+        if (KusabiMod.Postura.quebrada(this) || estaBloqueando() || corte() != 0 || descansoCorte > 0) {
+            return false;
+        }
+        // comeca o golpe; o dano so sai no meio, dando tempo de aparar
+        dataManager.set(CORTE, proximoCorte);
+        proximoCorte = 3 - proximoCorte;
+        tempoCorte = 0;
+        return false;
+    }
+
+    private void atualizarCorte() {
+        if (descansoCorte > 0) descansoCorte--;
+        if (corte() == 0) return;
+        if (KusabiMod.Postura.quebrada(this)) {
+            dataManager.set(CORTE, 0);
+            return;
+        }
+        tempoCorte++;
+        EntityLivingBase alvo = getAttackTarget();
+        if (alvo != null && tempoCorte < IMPACTO_CORTE - 3) faceEntity(alvo, 30F, 30F);
+        if (tempoCorte == IMPACTO_CORTE) {
+            playSound(net.minecraft.init.SoundEvents.ENTITY_PLAYER_ATTACK_SWEEP, 1F, 1F);
+            if (alvo != null && alvo.isEntityAlive() && getDistanceSq(alvo) <= 9.0D && canEntityBeSeen(alvo)) {
+                super.attackEntityAsMob(alvo);
+            }
+        }
+        if (tempoCorte >= DURACAO_CORTE) {
+            dataManager.set(CORTE, 0);
+            descansoCorte = 8;
+        }
     }
 
     @Override
