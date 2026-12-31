@@ -325,6 +325,7 @@ public class KusabiConstrucoes implements IWorldGenerator {
             World w = p.world;
             if (args[0].equals("braco")) {
                 KusabiBraco.restaurar(p);
+                KusabiBraco.zerarMorte(p);
                 return;
             }
             if (args[0].equals("ogro")) {

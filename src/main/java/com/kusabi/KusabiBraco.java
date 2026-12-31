@@ -44,6 +44,8 @@ public class KusabiBraco {
     static final int QUEDA_COMUM = 40, QUEDA_PERDA = 70;
 
     private static final String CHAVE = "kusabi_sem_braco";
+    private static final String PENDENTE = "kusabi_braco_pendente";
+    private static final String NA_MORTE = "kusabi_perdeu_na_morte"; // so uma vez
     static SimpleNetworkWrapper rede;
 
     static void registrarRede() {
@@ -170,11 +172,46 @@ public class KusabiBraco {
         return !p.world.isRemote && (caido(p) > 0 || (e.getHand() == EnumHand.OFF_HAND && semBraco(p)));
     }
 
-    @SubscribeEvent
+    /** Morrer depois de obter Okami custa o braco esquerdo (ao renascer). */
+    @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void morrer(LivingDeathEvent e) {
-        if (e.getEntityLiving() instanceof EntityPlayer) {
-            e.getEntityLiving().getEntityData().setInteger("kusabiCaido", 0);
+        if (!(e.getEntityLiving() instanceof EntityPlayer)) return;
+        EntityPlayer p = (EntityPlayer) e.getEntityLiving();
+        p.getEntityData().setInteger("kusabiCaido", 0);
+        if (!(p instanceof EntityPlayerMP) || semBraco(p) || marca(p, NA_MORTE)) return;
+        Advancement okami = ((EntityPlayerMP) p).getServer().getAdvancementManager()
+                .getAdvancement(new ResourceLocation(KusabiMod.ID, "okami"));
+        if (okami != null && ((EntityPlayerMP) p).getAdvancements().getProgress(okami).isDone()) {
+            marcar(p, PENDENTE, true);
         }
+    }
+
+    private static boolean marca(EntityPlayer p, String chave) {
+        return p.getEntityData().getCompoundTag(EntityPlayer.PERSISTED_NBT_TAG).getBoolean(chave);
+    }
+
+    private static void marcar(EntityPlayer p, String chave, boolean valor) {
+        NBTTagCompound t = p.getEntityData().getCompoundTag(EntityPlayer.PERSISTED_NBT_TAG);
+        t.setBoolean(chave, valor);
+        p.getEntityData().setTag(EntityPlayer.PERSISTED_NBT_TAG, t);
+    }
+
+    /** Para o comando de teste: permite perder de novo ao morrer. */
+    static void zerarMorte(EntityPlayer p) {
+        marcar(p, NA_MORTE, false);
+        marcar(p, PENDENTE, false);
+    }
+
+    private static void perderNaMorte(EntityPlayerMP p) {
+        marcar(p, PENDENTE, false);
+        marcar(p, NA_MORTE, true);
+        definir(p, true);
+        p.getEntityData().setBoolean("kusabi_sekiro_protese", false);
+        p.getEntityData().setBoolean("kusabi_sekiro_protese_entregue", false);
+        KusabiExtras.sincronizarBraco(p);
+        p.connection.sendPacket(new SPacketTitle(SPacketTitle.Type.TITLE,
+                new TextComponentString("Braço perdido")));
+        conquistar(p);
     }
 
     // ---------------- Sincronizacao ----------------
@@ -193,6 +230,7 @@ public class KusabiBraco {
 
     @SubscribeEvent
     public static void renascer(PlayerEvent.PlayerRespawnEvent e) {
+        if (marca(e.player, PENDENTE)) perderNaMorte((EntityPlayerMP) e.player);
         avisar((EntityPlayerMP) e.player, 0);
     }
 

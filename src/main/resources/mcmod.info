@@ -2,7 +2,8 @@
   {
     "modid": "kusabi",
     "name": "Kusabimaru",
-    "version": "1.1",
-    "mcversion": "1.12.2"
+    "version": "1.5",
+    "mcversion": "1.12.2",
+    "description": "Combate inspirado em Sekiro: defesa, parry, postura e combos. Obtenha a Kusabimaru para se tornar Ōkami; morrer depois disso custa o braço esquerdo e desperta a conquista Sekiro. Explore castelos japoneses e enfrente o Ogro Acorrentado."
   }
 ]

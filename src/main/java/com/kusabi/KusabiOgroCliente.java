@@ -14,9 +14,10 @@ import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.relauncher.Side;
 
-/** Modelo e animacoes do Chained Ogre. */
+/** Ogro Acorrentado: alto e magro, bracos de gorila, cabeca de estatua e canga no pescoco. */
 @Mod.EventBusSubscriber(value = Side.CLIENT, modid = KusabiMod.ID)
 public class KusabiOgroCliente {
+    private static final float ESCALA = 1.2F; // cerca de 5 blocos de altura
     private static final ResourceLocation TEXTURA =
             new ResourceLocation(KusabiMod.ID, "textures/entity/ogro.png");
 
@@ -27,7 +28,7 @@ public class KusabiOgroCliente {
 
     public static class Render extends RenderLiving<KusabiOgro> {
         Render(RenderManager rm) {
-            super(rm, new Modelo(), 1.7F);
+            super(rm, new Modelo(), 1.4F);
         }
 
         @Override
@@ -37,50 +38,121 @@ public class KusabiOgroCliente {
 
         @Override
         protected void preRenderCallback(KusabiOgro e, float parcial) {
-            GlStateManager.scale(2.3F, 2.3F, 2.3F);
+            GlStateManager.scale(ESCALA, ESCALA, ESCALA);
         }
     }
 
     public static class Modelo extends ModelBase {
-        private final ModelRenderer corpo, cabeca, bracoD, bracoE, pernaD, pernaE, correnteD, correnteE;
+        private final ModelRenderer raiz,
+                tronco,
+                tangaF,
+                tangaT,
+                cabeca,
+                correnteND,
+                correnteNE,
+                bracoD,
+                anteD,
+                correnteD,
+                coxaD_,
+                canelaD,
+                bracoE,
+                anteE,
+                correnteE,
+                coxaE_,
+                canelaE;
 
         Modelo() {
-            textureWidth = 128;
-            textureHeight = 128;
+            textureWidth = 256;
+            textureHeight = 256;
 
-            corpo = new ModelRenderer(this);
-            corpo.setRotationPoint(0F, 13F, 0F);
-            corpo.setTextureOffset(40, 0).addBox(-9F, -14F, -5F, 18, 14, 10);
-            corpo.setTextureOffset(0, 64).addBox(-9.5F, -2F, -5.5F, 19, 5, 11);
-            corpo.setTextureOffset(64, 64).addBox(-6F, -15F, -5.5F, 12, 3, 11); // coleira
-
-            cabeca = parte(corpo, 0, 0, 0F, -13F, -3F);
-            cabeca.addBox(-5F, -9F, -5F, 10, 9, 9);
-
-            bracoD = parte(corpo, 0, 24, -11F, -11F, 0F);
-            bracoD.addBox(-4F, -2F, -3F, 6, 18, 6);
-            bracoD.setTextureOffset(64, 80).addBox(-4.5F, 11F, -3.5F, 7, 3, 7);
-            bracoE = parte(corpo, 0, 24, 11F, -11F, 0F);
-            bracoE.mirror = true;
-            bracoE.addBox(-2F, -2F, -3F, 6, 18, 6);
-            bracoE.setTextureOffset(64, 80).addBox(-2.5F, 11F, -3.5F, 7, 3, 7);
-
-            correnteD = parte(bracoD, 64, 92, -1F, 14F, -3F);
-            correnteD.addBox(-1F, 0F, -1F, 2, 8, 2);
-            correnteE = parte(bracoE, 64, 92, 1F, 14F, -3F);
-            correnteE.addBox(-1F, 0F, -1F, 2, 8, 2);
-
-            pernaD = new ModelRenderer(this, 28, 24);
-            pernaD.setRotationPoint(-4.5F, 13F, 0F);
-            pernaD.addBox(-3.5F, 0F, -3.5F, 7, 11, 7);
-            pernaE = new ModelRenderer(this, 28, 24);
-            pernaE.mirror = true;
-            pernaE.setRotationPoint(4.5F, 13F, 0F);
-            pernaE.addBox(-3.5F, 0F, -3.5F, 7, 11, 7);
+            raiz = new ModelRenderer(this);
+            tronco = parte(raiz, 0F, -4F, 0F);
+            tronco.setTextureOffset(130, 28).addBox(-5.5F, -2F, -3.5F, 11, 4, 7);
+            tronco.setTextureOffset(41, 0).addBox(-6F, -17F, -3F, 12, 16, 6);
+            tronco.setTextureOffset(43, 28).addBox(-6.5F, -9F, -3.5F, 13, 7, 7);
+            tronco.setTextureOffset(216, 28).addBox(-5F, -17F, -3.8F, 2, 9, 1);
+            tronco.setTextureOffset(216, 28).addBox(1F, -16F, -3.8F, 2, 9, 1);
+            tronco.setTextureOffset(223, 28).addBox(-2F, -21F, -2F, 4, 6, 4);
+            tronco.setTextureOffset(137, 0).addBox(-14F, -20F, -7F, 28, 3, 14);
+            tronco.setTextureOffset(38, 45).addBox(-12F, -21F, -8F, 2, 4, 2);
+            tronco.setTextureOffset(38, 45).addBox(10F, -21F, -8F, 2, 4, 2);
+            tangaF = parte(tronco, 0F, 1F, -4F);
+            tangaF.setTextureOffset(113, 28).addBox(-3.5F, 0F, -0.5F, 7, 11, 1);
+            tangaT = parte(tronco, 0F, 1F, 4F);
+            tangaT.setTextureOffset(113, 28).addBox(-3.5F, 0F, -0.5F, 7, 11, 1);
+            cabeca = parte(tronco, 0F, -20F, -1F);
+            cabeca.setTextureOffset(0, 0).addBox(-5F, -17F, -6F, 10, 17, 10);
+            cabeca.setTextureOffset(47, 45).addBox(-6F, -14F, -8F, 12, 3, 3);
+            cabeca.setTextureOffset(167, 28).addBox(-2F, -12F, -9F, 4, 8, 3);
+            cabeca.setTextureOffset(87, 45).addBox(-4F, -3F, -7.5F, 8, 3, 2);
+            cabeca.setTextureOffset(182, 28).addBox(-6F, -12F, -2F, 1, 8, 3);
+            cabeca.setTextureOffset(182, 28).addBox(5F, -12F, -2F, 1, 8, 3);
+            correnteND = parte(tronco, -13F, -17F, -6F);
+            correnteND.setTextureOffset(108, 45).addBox(-1.5F, 0F, -0.5F, 3, 4, 1);
+            correnteND.setTextureOffset(29, 45).addBox(-0.5F, 3F, -1.5F, 1, 4, 3);
+            correnteND.setTextureOffset(108, 45).addBox(-1.5F, 6F, -0.5F, 3, 4, 1);
+            correnteND.setTextureOffset(29, 45).addBox(-0.5F, 9F, -1.5F, 1, 4, 3);
+            correnteND.setTextureOffset(108, 45).addBox(-1.5F, 12F, -0.5F, 3, 4, 1);
+            correnteND.setTextureOffset(29, 45).addBox(-0.5F, 15F, -1.5F, 1, 4, 3);
+            correnteNE = parte(tronco, 13F, -17F, -6F);
+            correnteNE.setTextureOffset(108, 45).addBox(-1.5F, 0F, -0.5F, 3, 4, 1);
+            correnteNE.setTextureOffset(29, 45).addBox(-0.5F, 3F, -1.5F, 1, 4, 3);
+            correnteNE.setTextureOffset(108, 45).addBox(-1.5F, 6F, -0.5F, 3, 4, 1);
+            correnteNE.setTextureOffset(29, 45).addBox(-0.5F, 9F, -1.5F, 1, 4, 3);
+            correnteNE.setTextureOffset(108, 45).addBox(-1.5F, 12F, -0.5F, 3, 4, 1);
+            correnteNE.setTextureOffset(29, 45).addBox(-0.5F, 15F, -1.5F, 1, 4, 3);
+            bracoD = parte(tronco, -8F, -14F, 0F);
+            bracoD.setTextureOffset(78, 0).addBox(-2F, -2F, -2F, 4, 17, 4);
+            anteD = parte(bracoD, 0F, 15F, 0F);
+            anteD.setTextureOffset(95, 0).addBox(-2.5F, 0F, -2.5F, 5, 16, 5);
+            anteD.setTextureOffset(0, 45).addBox(-3.5F, 10F, -3.5F, 7, 3, 7);
+            anteD.setTextureOffset(84, 28).addBox(-4F, 15F, -3F, 8, 7, 6);
+            anteD.setTextureOffset(78, 45).addBox(-4F, 22F, -3F, 2, 4, 2);
+            anteD.setTextureOffset(78, 45).addBox(-1F, 22F, -3F, 2, 4, 2);
+            anteD.setTextureOffset(78, 45).addBox(2F, 22F, -3F, 2, 4, 2);
+            correnteD = parte(anteD, -3F, 12F, -4F);
+            correnteD.setTextureOffset(108, 45).addBox(-1.5F, 0F, -0.5F, 3, 4, 1);
+            correnteD.setTextureOffset(29, 45).addBox(-0.5F, 3F, -1.5F, 1, 4, 3);
+            correnteD.setTextureOffset(108, 45).addBox(-1.5F, 6F, -0.5F, 3, 4, 1);
+            correnteD.setTextureOffset(29, 45).addBox(-0.5F, 9F, -1.5F, 1, 4, 3);
+            correnteD.setTextureOffset(108, 45).addBox(-1.5F, 12F, -0.5F, 3, 4, 1);
+            coxaD_ = parte(raiz, -3.5F, -4F, 0F);
+            coxaD_.setTextureOffset(116, 0).addBox(-2.5F, 0F, -2.5F, 5, 14, 5);
+            canelaD = parte(coxaD_, 0F, 13F, 0F);
+            canelaD.setTextureOffset(222, 0).addBox(-2F, 0F, -2F, 4, 13, 4);
+            canelaD.setTextureOffset(191, 28).addBox(-3F, -2F, -3F, 6, 5, 6);
+            canelaD.setTextureOffset(0, 28).addBox(-4F, 12F, -10F, 8, 3, 13);
+            canelaD.setTextureOffset(117, 45).addBox(-4F, 13F, -12F, 2, 2, 2);
+            canelaD.setTextureOffset(117, 45).addBox(-1F, 13F, -12F, 2, 2, 2);
+            canelaD.setTextureOffset(117, 45).addBox(2F, 13F, -12F, 2, 2, 2);
+            bracoE = parte(tronco, 8F, -14F, 0F);
+            bracoE.setTextureOffset(78, 0).addBox(-2F, -2F, -2F, 4, 17, 4);
+            anteE = parte(bracoE, 0F, 15F, 0F);
+            anteE.setTextureOffset(95, 0).addBox(-2.5F, 0F, -2.5F, 5, 16, 5);
+            anteE.setTextureOffset(0, 45).addBox(-3.5F, 10F, -3.5F, 7, 3, 7);
+            anteE.setTextureOffset(84, 28).addBox(-4F, 15F, -3F, 8, 7, 6);
+            anteE.setTextureOffset(78, 45).addBox(-4F, 22F, -3F, 2, 4, 2);
+            anteE.setTextureOffset(78, 45).addBox(-1F, 22F, -3F, 2, 4, 2);
+            anteE.setTextureOffset(78, 45).addBox(2F, 22F, -3F, 2, 4, 2);
+            correnteE = parte(anteE, 3F, 12F, -4F);
+            correnteE.setTextureOffset(108, 45).addBox(-1.5F, 0F, -0.5F, 3, 4, 1);
+            correnteE.setTextureOffset(29, 45).addBox(-0.5F, 3F, -1.5F, 1, 4, 3);
+            correnteE.setTextureOffset(108, 45).addBox(-1.5F, 6F, -0.5F, 3, 4, 1);
+            correnteE.setTextureOffset(29, 45).addBox(-0.5F, 9F, -1.5F, 1, 4, 3);
+            correnteE.setTextureOffset(108, 45).addBox(-1.5F, 12F, -0.5F, 3, 4, 1);
+            coxaE_ = parte(raiz, 3.5F, -4F, 0F);
+            coxaE_.setTextureOffset(116, 0).addBox(-2.5F, 0F, -2.5F, 5, 14, 5);
+            canelaE = parte(coxaE_, 0F, 13F, 0F);
+            canelaE.setTextureOffset(222, 0).addBox(-2F, 0F, -2F, 4, 13, 4);
+            canelaE.setTextureOffset(191, 28).addBox(-3F, -2F, -3F, 6, 5, 6);
+            canelaE.setTextureOffset(0, 28).addBox(-4F, 12F, -10F, 8, 3, 13);
+            canelaE.setTextureOffset(117, 45).addBox(-4F, 13F, -12F, 2, 2, 2);
+            canelaE.setTextureOffset(117, 45).addBox(-1F, 13F, -12F, 2, 2, 2);
+            canelaE.setTextureOffset(117, 45).addBox(2F, 13F, -12F, 2, 2, 2);
         }
 
-        private ModelRenderer parte(ModelRenderer pai, int u, int v, float x, float y, float z) {
-            ModelRenderer r = new ModelRenderer(this, u, v);
+        private ModelRenderer parte(ModelRenderer pai, float x, float y, float z) {
+            ModelRenderer r = new ModelRenderer(this);
             r.setRotationPoint(x, y, z);
             pai.addChild(r);
             return r;
@@ -89,49 +161,95 @@ public class KusabiOgroCliente {
         @Override
         public void render(Entity e, float a, float b, float idade, float yaw, float pitch, float escala) {
             setRotationAngles(a, b, idade, yaw, pitch, escala, e);
-            corpo.render(escala);
-            pernaD.render(escala);
-            pernaE.render(escala);
+            raiz.render(escala);
+        }
+
+        private static float rampa(float t, float de, float ate) {
+            float x = MathHelper.clamp((t - de) / (ate - de), 0F, 1F);
+            return x * x * (3F - 2F * x);
+        }
+
+        private static float mistura(float a, float b, float p) {
+            return a + (b - a) * p;
         }
 
         @Override
         public void setRotationAngles(float balanco, float forca, float idade, float yaw, float pitch,
                                       float escala, Entity e) {
             KusabiOgro o = (KusabiOgro) e;
-            cabeca.rotateAngleY = yaw * 0.017453292F * 0.6F;
-            cabeca.rotateAngleX = pitch * 0.017453292F * 0.6F - 0.2F;
-            float passo = MathHelper.cos(balanco * 0.5F) * forca;
-            pernaD.rotateAngleX = passo;
-            pernaE.rotateAngleX = -passo;
-            float x = 0.25F, y = 0F, tronco = 0.25F;
-            float bdx = -passo * 0.6F, bex = passo * 0.6F, abre = 0.15F;
+            float f = Math.min(1F, forca);
+            float passo = MathHelper.cos(balanco * 0.45F) * f;
+            float onda = MathHelper.sin(balanco * 0.45F) * f;
+            float respira = MathHelper.sin(idade * 0.07F) * 0.04F;
+
+            float inclina = 0.28F + respira, torce = passo * 0.12F, desce = 0F;
+            float coxaD = passo * 0.7F - 0.1F, coxaE = -passo * 0.7F - 0.1F;
+            float joelhoD = 0.2F + Math.max(0F, onda) * 0.9F, joelhoE = 0.2F + Math.max(0F, -onda) * 0.9F;
+            // angulos dos bracos em relacao ao chao (0 = pendurado)
+            float bracoDx = -passo * 0.5F, bracoEx = passo * 0.5F, cotovelo = -0.25F, abre = 0.14F;
+
             float t = o.ataqueCliente + (idade - o.ticksExisted);
             if (o.ataque() == KusabiOgro.ESMAGAR) {
-                // levanta devagar, desce de uma vez
-                float sobe = MathHelper.clamp(t / 18F, 0F, 1F);
-                float desce = MathHelper.clamp((t - 19F) / 5F, 0F, 1F);
-                bdx = bex = -2.9F * sobe + 2.2F * desce;
-                tronco = 0.25F - 0.5F * sobe + 1.0F * desce;
+                // levanta as duas maos, agacha e bate no chao
+                float sobe = rampa(t, 0F, 17F), bate = rampa(t, 19F, 24F), volta = rampa(t, 32F, 40F);
+                float p = 1F - volta;
+                inclina = mistura(mistura(inclina, -0.15F, sobe), 0.95F, bate) * p + inclina * volta;
+                float bracos = mistura(-2.9F * sobe, -0.95F, bate);
+                bracoDx = bracoEx = mistura(bracoDx, bracos, p);
+                cotovelo = mistura(cotovelo, mistura(-0.5F, -0.05F, bate), sobe * p);
+                float agacha = bate * p;
+                coxaD = mistura(coxaD, -1.2F, agacha);
+                coxaE = mistura(coxaE, -1.2F, agacha);
+                joelhoD = mistura(joelhoD, 2.1F, agacha);
+                joelhoE = mistura(joelhoE, 2.1F, agacha);
+                desce = 13F * agacha;
+                abre = 0.14F + 0.35F * sobe * (1F - bate);
             } else if (o.ataque() == KusabiOgro.VARRER) {
-                float arma = MathHelper.clamp(t / 9F, 0F, 1F);
-                float corte = MathHelper.clamp((t - 9F) / 6F, 0F, 1F);
-                y = 0.9F * arma - 1.8F * corte;
-                bdx = -1.4F * arma;
-                abre = 0.15F + 0.5F * arma;
+                // pisao: ergue a perna direita bem alto e desce com tudo
+                float ergue = rampa(t, 0F, 9F), pisa = rampa(t, 10F, 12F), volta = rampa(t, 18F, 24F);
+                float alto = ergue * (1F - pisa);
+                coxaD = mistura(coxaD, -1.7F, alto);
+                joelhoD = mistura(joelhoD, 1.9F, alto);
+                float impacto = pisa * (1F - volta);
+                inclina += -0.35F * alto + 0.3F * impacto;
+                desce = 2F * impacto;
+                joelhoE += 0.35F * impacto;
+                coxaE -= 0.2F * impacto;
+                bracoDx += 0.5F * alto;
+                bracoEx -= 0.9F * alto;
+                abre = 0.14F + 0.5F * alto;
             }
             if (KusabiMod.Postura.quebrada(o)) {
-                tronco = 0.8F;
-                bdx = bex = -0.6F;
+                inclina = 0.9F;
+                coxaD = coxaE = -1.0F;
+                joelhoD = joelhoE = 1.8F;
+                desce = 10F;
+                bracoDx = bracoEx = -0.7F;
             }
-            corpo.rotateAngleX = tronco;
-            corpo.rotateAngleY = y;
-            bracoD.rotateAngleX = bdx - tronco * 0.5F;
-            bracoE.rotateAngleX = bex - tronco * 0.5F;
+
+            raiz.rotationPointY = desce;
+            tronco.rotateAngleX = inclina;
+            tronco.rotateAngleY = torce;
+            cabeca.rotateAngleY = yaw * 0.017453292F * 0.6F - torce;
+            cabeca.rotateAngleX = pitch * 0.017453292F * 0.6F - inclina * 0.8F;
+
+            bracoD.rotateAngleX = bracoDx - inclina;
+            bracoE.rotateAngleX = bracoEx - inclina;
             bracoD.rotateAngleZ = abre;
             bracoE.rotateAngleZ = -abre;
-            // as correntes sempre tentam cair para baixo
-            correnteD.rotateAngleX = -(bracoD.rotateAngleX + tronco) * 0.8F;
-            correnteE.rotateAngleX = -(bracoE.rotateAngleX + tronco) * 0.8F;
+            anteD.rotateAngleX = anteE.rotateAngleX = cotovelo;
+            coxaD_.rotateAngleX = coxaD;
+            coxaE_.rotateAngleX = coxaE;
+            canelaD.rotateAngleX = joelhoD;
+            canelaE.rotateAngleX = joelhoE;
+            tangaF.rotateAngleX = Math.min(0F, Math.min(coxaD, coxaE)) - inclina;
+            tangaT.rotateAngleX = Math.max(0F, Math.max(coxaD, coxaE)) - inclina * 0.3F;
+
+            // correntes sempre caindo, com um balanco
+            float solto = MathHelper.sin(idade * 0.09F) * 0.08F + passo * 0.25F;
+            correnteND.rotateAngleX = correnteNE.rotateAngleX = solto - inclina;
+            correnteD.rotateAngleX = solto - (bracoDx + cotovelo);
+            correnteE.rotateAngleX = -solto - (bracoEx + cotovelo);
         }
     }
 }

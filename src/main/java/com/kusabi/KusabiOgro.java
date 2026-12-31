@@ -155,7 +155,8 @@ public class KusabiOgro extends EntityMob {
                 getEntityBoundingBox().grow(5.5D, 1D, 5.5D))) {
             double dx = p.posX - posX, dz = p.posZ - posZ, dist = Math.sqrt(dx * dx + dz * dz);
             double frente = dist < 0.01D ? 1D : (dx * fx + dz * fz) / dist;
-            if (dist > 6D || frente < (tipo == ESMAGAR ? 0.6D : 0.1D)) continue;
+            // VARRER agora e o pisao (em volta); ESMAGAR bate as duas maos na frente
+            if (tipo == ESMAGAR ? dist > 6.5D || frente < 0.5D : dist > 4.5D) continue;
             golpePesado = tipo == ESMAGAR;
             if (p.attackEntityFrom(DamageSource.causeMobDamage(this),
                     golpePesado ? DANO_PESADO : DANO_COMUM)) {
@@ -163,6 +164,12 @@ public class KusabiOgro extends EntityMob {
                 p.velocityChanged = true;
             }
             golpePesado = false;
+        }
+        if (tipo == VARRER && world instanceof WorldServer) {
+            ((WorldServer) world).spawnParticle(EnumParticleTypes.BLOCK_DUST, posX, posY + 0.2D, posZ,
+                    60, 1.8D, 0.1D, 1.8D, 0.15D,
+                    net.minecraft.block.Block.getStateId(Blocks.DIRT.getDefaultState()));
+            playSound(SoundEvents.ENTITY_GENERIC_EXPLODE, 0.7F, 1.1F);
         }
         if (tipo == ESMAGAR && world instanceof WorldServer) {
             ((WorldServer) world).spawnParticle(EnumParticleTypes.BLOCK_DUST,
