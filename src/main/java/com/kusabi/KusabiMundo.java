@@ -3,6 +3,7 @@ package com.kusabi;
 import java.util.Random;
 import net.minecraft.block.BlockColored;
 import net.minecraft.block.BlockDoor;
+import net.minecraft.block.BlockLadder;
 import net.minecraft.block.BlockNewLog;
 import net.minecraft.block.BlockPlanks;
 import net.minecraft.block.BlockStairs;
@@ -21,10 +22,7 @@ import net.minecraftforge.fml.common.IWorldGenerator;
 
 /** Estruturas feudais compactas. Cada construcao fica dentro do chunk que a iniciou. */
 public class KusabiMundo implements IWorldGenerator {
-    private static final int RARIDADE = 650;
-    private static final int RARIDADE_CASTELO = 4000;
-    private static final int RARIDADE_PONTE = 600;
-    private static final int TAMANHO = 15;
+    static final String[] TIPOS = {"santuario", "pagode", "torre", "portao", "templo"};
 
     private static final IBlockState PEDRA = Blocks.STONEBRICK.getDefaultState();
     private static final IBlockState MUSGO = Blocks.STONEBRICK.getDefaultState()
@@ -44,42 +42,67 @@ public class KusabiMundo implements IWorldGenerator {
     public void generate(Random random, int chunkX, int chunkZ, World world,
                          IChunkGenerator gerador, IChunkProvider provedor) {
         if (world.isRemote || world.provider.getDimension() != 0) return;
+        // +8 mantem a escrita na area segura e evita gerar chunks em cascata
+        int x = chunkX * 16 + 8;
+        int z = chunkZ * 16 + 8;
 
-        // Reserva persistente: evita aglomeração e limita a frequência global.
-        KusabiGeracoesData dados = KusabiGeracoesData.obter(world);
-        int x = chunkX * 16;
-        int z = chunkZ * 16;
-
-        if (random.nextInt(RARIDADE_CASTELO) == 0) {
-            if (!dados.podeGerar(world, x + 7, z + 7)) return;
-            if (casteloSePossivel(world, x, z)) {
-                dados.registrar(world, x + 7, z + 7);
-                EntitySamuraiErrante.gerarGuardioes(world,
-                        new BlockPos(x + 7, world.getHeight(new BlockPos(x + 7, 0, z + 7)).getY(), z + 7),
-                        random, 2, 0.82F);
-            }
-            return;
+        if (sorteado(world, chunkX, chunkZ, KusabiConfig.regiaoCastelo, 7001L)) {
+            construir(world, x, z, "castelo", random);
+        } else if (sorteado(world, chunkX, chunkZ, KusabiConfig.regiaoEstruturas, 9001L)) {
+            construir(world, x, z, TIPOS[random.nextInt(TIPOS.length)], random);
+        } else if (sorteado(world, chunkX, chunkZ, KusabiConfig.regiaoPonte, 5001L)) {
+            ponteSePossivel(world, chunkX * 16 + 16, chunkZ * 16 + 16, random.nextBoolean());
         }
-        if (random.nextInt(RARIDADE_PONTE) == 0) {
-            int px = chunkX * 16 + 7;
-            int pz = chunkZ * 16 + 7;
-            if (!dados.podeGerar(world, px, pz)) return;
-            if (ponteSePossivel(world, px, pz, random.nextBoolean())) dados.registrar(world, px, pz);
-            return;
-        }
-        if (random.nextInt(RARIDADE) != 0 || !dados.podeGerar(world, x + 7, z + 7)) return;
+    }
 
-        BlockPos solo = solo(world, x + 7, z + 7);
-        if (solo == null || !terrenoRegular(world, x, z, TAMANHO, solo.getY(), 2)) return;
-        BlockPos base = new BlockPos(x, solo.getY(), z);
-        int tipo = random.nextInt(4);
-        if (tipo == 0) templo(world, base);
-        else if (tipo == 1) pagode(world, base);
-        else if (tipo == 2) santuario(world, base);
-        else torre(world, base);
-        dados.registrar(world, x + 7, z + 7);
-        // Nem toda estrutura recebe guarda: a chance e controlada para manter o mundo leve.
-        EntitySamuraiErrante.gerarGuardioes(world, base.add(7, 1, 7), random, 1, 0.68F);
+    /**
+     * Um unico chunk sorteado por regiao (fixo pela seed). Chunks fora do sorteio
+     * saem de imediato, sem ler blocos nem salvar dados.
+     */
+    private static boolean sorteado(World w, int cx, int cz, int regiao, long sal) {
+        int rx = Math.floorDiv(cx, regiao);
+        int rz = Math.floorDiv(cz, regiao);
+        Random r = new Random(w.getSeed() ^ (rx * 341873128712L + rz * 132897987541L + sal));
+        int margem = regiao / 4;
+        int ox = rx * regiao + margem + r.nextInt(regiao - 2 * margem);
+        int oz = rz * regiao + margem + r.nextInt(regiao - 2 * margem);
+        return cx == ox && cz == oz;
+    }
+
+    /** Constroi na area 15x15 que comeca em x,z. Devolve false se o terreno nao servir. */
+    static boolean construir(World w, int x, int z, String tipo, Random random) {
+        int y = alturaDoTerreno(w, x, z);
+        if (y < 0) return false;
+        BlockPos base = new BlockPos(x, y, z);
+        preparar(w, base);
+        switch (tipo) {
+            case "castelo": castelo(w, base); break;
+            case "santuario": santuario(w, base); break;
+            case "pagode": pagode(w, base); break;
+            case "torre": torre(w, base); break;
+            case "portao": portao(w, base); break;
+            case "templo": templo(w, base); break;
+            default: return false;
+        }
+        System.out.println("[Kusabi] " + tipo + " em " + (x + 7) + " " + (y + 1) + " " + (z + 7));
+        if (random.nextFloat() < KusabiConfig.chanceSamurai) {
+            EntitySamuraiErrante.gerarGuardioes(w, base.add(7, 1, 7), random,
+                    "castelo".equals(tipo) ? 2 : 1, 1F);
+        }
+        return true;
+    }
+
+    /** Altura media de 9 pontos; -1 se houver agua, chao invalido ou desnivel maior que 4. */
+    private static int alturaDoTerreno(World w, int x, int z) {
+        int min = 255, max = 0, soma = 0;
+        for (int dx = 0; dx <= 14; dx += 7) for (int dz = 0; dz <= 14; dz += 7) {
+            BlockPos p = solo(w, x + dx, z + dz);
+            if (p == null) return -1;
+            min = Math.min(min, p.getY());
+            max = Math.max(max, p.getY());
+            soma += p.getY();
+        }
+        return max - min > 4 ? -1 : Math.round(soma / 9F);
     }
 
     private static BlockPos solo(World w, int x, int z) {
@@ -95,15 +118,16 @@ public class KusabiMundo implements IWorldGenerator {
         return m == Material.GRASS || m == Material.GROUND || m == Material.SAND ? p : null;
     }
 
-    private static boolean terrenoRegular(World w, int x, int z, int tamanho, int y, int tolerancia) {
-        int min = y, max = y;
-        for (int dx = 1; dx < tamanho; dx += 3) for (int dz = 1; dz < tamanho; dz += 3) {
-            BlockPos p = solo(w, x + dx, z + dz);
-            if (p == null) return false;
-            min = Math.min(min, p.getY()); max = Math.max(max, p.getY());
-            if (max - min > tolerancia) return false;
+    /** Tira arvores e morros de cima e preenche os buracos embaixo. */
+    private static void preparar(World w, BlockPos b) {
+        for (int x = 0; x <= 14; x++) for (int z = 0; z <= 14; z++) {
+            for (int y = 1; y <= 20; y++) por(w, b, x, y, z, AR);
+            for (int y = -1; y >= -5; y--) {
+                Material m = w.getBlockState(b.add(x, y, z)).getMaterial();
+                if (m.blocksMovement()) break;
+                por(w, b, x, y, z, Blocks.COBBLESTONE.getDefaultState());
+            }
         }
-        return true;
     }
 
     private static void por(World w, BlockPos b, int x, int y, int z, IBlockState s) {
@@ -163,8 +187,8 @@ public class KusabiMundo implements IWorldGenerator {
                 boolean bx = x == cx - r || x == cx + r;
                 boolean bz = z == cz - r || z == cz + r;
                 IBlockState telha = LAJE;
-                if (bx && !bz) telha = escadaTelhado(x == cx - r ? EnumFacing.WEST : EnumFacing.EAST);
-                else if (bz) telha = escadaTelhado(z == cz - r ? EnumFacing.NORTH : EnumFacing.SOUTH);
+                if (bx && !bz) telha = escadaTelhado(x == cx - r ? EnumFacing.EAST : EnumFacing.WEST);
+                else if (bz) telha = escadaTelhado(z == cz - r ? EnumFacing.SOUTH : EnumFacing.NORTH);
                 por(w, b, x, yy, z, telha);
             }
         }
@@ -216,18 +240,76 @@ public class KusabiMundo implements IWorldGenerator {
         escadaEntrada(w, b, 7, 2, 3);
     }
 
-    // Módulo 3: torii frontal e pequeno recinto com altar recuado.
+    // Santuario: torii grande, caminho de pedra com lanternas e altar coberto ao fundo.
     private static void santuario(World w, BlockPos b) {
         fundacao(w, b, 14);
-        for (int z = 3; z <= 11; z++) for (int x = 6; x <= 8; x++) por(w, b, x, 1, z, PEDRA);
-        for (int y = 2; y <= 6; y++) { por(w, b, 5, y, 4, VERMELHO); por(w, b, 9, y, 4, VERMELHO); }
-        for (int x = 3; x <= 11; x++) por(w, b, x, 7, 4, VERMELHO);
-        for (int x = 4; x <= 10; x++) por(w, b, x, 8, 4, TRONCO);
-        for (int x = 4; x <= 10; x++) for (int z = 6; z <= 11; z++)
-            if (x == 4 || x == 10 || z == 6 || z == 11) por(w, b, x, 2, z, TRONCO);
-        for (int x = 5; x <= 9; x++) for (int z = 7; z <= 10; z++) por(w, b, x, 2, z, MADEIRA);
-        telhado(w, b, 7, 8, 5, 4);
-        lanterna(w, b, 3, 12); lanterna(w, b, 11, 12);
+        for (int z = 0; z <= 9; z++) for (int x = 6; x <= 8; x++)
+            por(w, b, x, 0, z, (x + z) % 4 == 0 ? MUSGO : PEDRA);
+        torii(w, b, 3);
+        for (int x = 4; x <= 10; x += 6) for (int z = 10; z <= 13; z += 3)
+            for (int y = 1; y <= 3; y++) por(w, b, x, y, z, TRONCO);
+        for (int x = 5; x <= 9; x++) for (int z = 10; z <= 13; z++) por(w, b, x, 1, z, MADEIRA);
+        telhadoRetangular(w, b, 3, 11, 9, 14, 4);
+        por(w, b, 7, 2, 12, Blocks.GOLD_BLOCK.getDefaultState());
+        lanterna(w, b, 4, 6); lanterna(w, b, 10, 6);
+    }
+
+    /** Torii: pilares vermelhos, viga de amarracao e topo duplo com pontas levantadas. */
+    private static void torii(World w, BlockPos b, int z) {
+        for (int x = 4; x <= 10; x += 6) {
+            por(w, b, x, 1, z, PEDRA);
+            for (int y = 2; y <= 7; y++) por(w, b, x, y, z, VERMELHO);
+        }
+        for (int x = 3; x <= 11; x++) por(w, b, x, 6, z, VERMELHO);
+        por(w, b, 7, 7, z, VERMELHO);
+        for (int x = 2; x <= 12; x++) por(w, b, x, 8, z, VERMELHO);
+        for (int x = 2; x <= 12; x++) por(w, b, x, 9, z, LAJE);
+        por(w, b, 1, 9, z, LAJE);
+        por(w, b, 13, 9, z, LAJE);
+    }
+
+    // Portao feudal: muralha de pedra e reboco, passagem central e casa da guarda.
+    private static void portao(World w, BlockPos b) {
+        IBlockState reboco = Blocks.CONCRETE.getDefaultState()
+                .withProperty(BlockColored.COLOR, EnumDyeColor.WHITE);
+        for (int x = 0; x <= 14; x++) for (int z = 6; z <= 8; z++) {
+            boolean vao = x >= 6 && x <= 8;
+            for (int y = 1; y <= 5 && !vao; y++)
+                por(w, b, x, y, z, y <= 2 ? ((x + y + z) % 5 == 0 ? MUSGO : PEDRA)
+                        : (x % 4 == 0 || y == 5 ? TRONCO : reboco));
+        }
+        for (int y = 1; y <= 4; y++) for (int x = 5; x <= 9; x += 4)
+            for (int z = 6; z <= 8; z++) por(w, b, x, y, z, TRONCO);
+        for (int x = 3; x <= 11; x++) for (int z = 5; z <= 9; z++) por(w, b, x, 5, z, MADEIRA);
+        for (int x = 3; x <= 11; x++) for (int y = 6; y <= 8; y++) {
+            IBlockState parede = x % 4 == 3 ? TRONCO : (y == 7 && x % 2 == 0 ? PAPEL : reboco);
+            por(w, b, x, y, 6, parede);
+            por(w, b, x, y, 8, parede);
+        }
+        for (int y = 6; y <= 8; y++) { por(w, b, 3, y, 7, TRONCO); por(w, b, 11, y, 7, TRONCO); }
+        telhadoRetangular(w, b, 1, 13, 4, 10, 9);
+        for (int x = 0; x <= 14; x++) if (x < 2 || x > 12)
+            for (int z = 6; z <= 8; z++) por(w, b, x, 6, z, LAJE);
+        lanterna(w, b, 4, 3); lanterna(w, b, 10, 3);
+    }
+
+    /** Telhado de quatro aguas em retangulo, com beiral e cantos levantados. */
+    private static void telhadoRetangular(World w, BlockPos b, int x0, int x1, int z0, int z1, int y) {
+        for (int n = 0; x0 + n <= x1 - n && z0 + n <= z1 - n; n++) {
+            int ax = x0 + n, bx = x1 - n, az = z0 + n, bz = z1 - n;
+            for (int x = ax; x <= bx; x++) {
+                por(w, b, x, y + n, az, escadaTelhado(EnumFacing.SOUTH));
+                por(w, b, x, y + n, bz, escadaTelhado(EnumFacing.NORTH));
+            }
+            for (int z = az + 1; z < bz; z++) {
+                por(w, b, ax, y + n, z, escadaTelhado(EnumFacing.EAST));
+                por(w, b, bx, y + n, z, escadaTelhado(EnumFacing.WEST));
+            }
+            if (n == 0) {
+                por(w, b, ax, y + 1, az, LAJE); por(w, b, bx, y + 1, az, LAJE);
+                por(w, b, ax, y + 1, bz, LAJE); por(w, b, bx, y + 1, bz, LAJE);
+            }
+        }
     }
 
     // Módulo 4: torre baixa de observação com galeria aberta e cobertura.
@@ -241,14 +323,14 @@ public class KusabiMundo implements IWorldGenerator {
         for (int x = 3; x <= 11; x++) for (int z = 3; z <= 11; z++)
             if (x == 3 || x == 11 || z == 3 || z == 11) por(w, b, x, 8, z, TRONCO);
         telhado(w, b, 7, 7, 7, 9);
-        escadaEntrada(w, b, 7, 4, 2);
+        for (int y = 1; y <= 3; y++) por(w, b, 7, y, 4, AR);
+        for (int y = 1; y <= 7; y++) por(w, b, 7, y, 9, Blocks.LADDER.getDefaultState()
+                .withProperty(BlockLadder.FACING, EnumFacing.NORTH));
+        escadaEntrada(w, b, 7, 3, 2);
     }
 
     // Castelo compacto-ampliado: muralha, portao, patio e tenshu em dois corpos.
-    private static boolean casteloSePossivel(World w, int x, int z) {
-        BlockPos g = solo(w, x + 7, z + 7);
-        if (g == null || !terrenoRegular(w, x, z, TAMANHO, g.getY(), 2)) return false;
-        BlockPos b = new BlockPos(x, g.getY(), z);
+    private static void castelo(World w, BlockPos b) {
         fundacao(w, b, 14);
         for (int i = 1; i <= 13; i++) {
             for (int y = 1; y <= 4; y++) {
@@ -279,7 +361,6 @@ public class KusabiMundo implements IWorldGenerator {
         }
         telhado(w, b, 7, 7, 4, 13);
         lanterna(w, b, 2, 2); lanterna(w, b, 12, 2);
-        return true;
     }
 
     // Ponte pequena; a extensão fica dentro do chunk de origem.

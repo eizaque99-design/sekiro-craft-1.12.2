@@ -64,7 +64,7 @@ public class EntitySamuraiErrante extends EntityMob {
         super.applyEntityAttributes();
         getEntityAttribute(SharedMonsterAttributes.MAX_HEALTH).setBaseValue(24.0D);
         getEntityAttribute(SharedMonsterAttributes.MOVEMENT_SPEED).setBaseValue(0.27D);
-        getEntityAttribute(SharedMonsterAttributes.ATTACK_DAMAGE).setBaseValue(0.0D);
+        getEntityAttribute(SharedMonsterAttributes.ATTACK_DAMAGE).setBaseValue(1.0D);
         getEntityAttribute(SharedMonsterAttributes.FOLLOW_RANGE).setBaseValue(18.0D);
         getEntityAttribute(SharedMonsterAttributes.ARMOR).setBaseValue(2.0D);
     }
@@ -141,6 +141,12 @@ public class EntitySamuraiErrante extends EntityMob {
     }
 
     @Override
+    protected void dropFewItems(boolean porJogador, int saque) {
+        dropItem(net.minecraft.init.Items.IRON_NUGGET, 2 + rand.nextInt(4 + saque));
+        if (porJogador && rand.nextInt(12) == 0) dropItem(KusabiMod.KATANA_ERRANTE, 1);
+    }
+
+    @Override
     protected net.minecraft.util.SoundEvent getAmbientSound() {
         return net.minecraft.init.SoundEvents.ENTITY_VILLAGER_AMBIENT;
     }
@@ -167,24 +173,23 @@ public class EntitySamuraiErrante extends EntityMob {
         if (maximo > 1 && random.nextFloat() < 0.30F) quantidade = 2;
         for (int n = 0; n < quantidade; n++) {
             for (int tentativa = 0; tentativa < 24; tentativa++) {
+                // anel de 6 a 7 blocos, sempre dentro da area 15x15 ja gerada
                 int dx;
                 int dz;
                 if (random.nextBoolean()) {
-                    dx = (random.nextBoolean() ? 1 : -1) * (8 + random.nextInt(2));
-                    dz = random.nextInt(13) - 6;
+                    dx = (random.nextBoolean() ? 1 : -1) * (6 + random.nextInt(2));
+                    dz = random.nextInt(11) - 5;
                 } else {
-                    dx = random.nextInt(13) - 6;
-                    dz = (random.nextBoolean() ? 1 : -1) * (8 + random.nextInt(2));
+                    dx = random.nextInt(11) - 5;
+                    dz = (random.nextBoolean() ? 1 : -1) * (6 + random.nextInt(2));
                 }
                 int x = centro.getX() + dx;
                 int z = centro.getZ() + dz;
-                // Mantem o spawn no chunk da estrutura, evitando carregar chunks vizinhos na geracao.
-                if ((x >> 4) != (centro.getX() >> 4) || (z >> 4) != (centro.getZ() >> 4)) continue;
-                BlockPos chao = world.getHeight(new BlockPos(x, 0, z)).down();
-                if (chao.getY() < 1) continue;
-                IBlockState piso = world.getBlockState(chao);
+                // usa o piso da estrutura (e nao o topo da coluna, que pode ser um telhado)
+                BlockPos spawn = new BlockPos(x, centro.getY(), z);
+                if (!world.isAirBlock(spawn)) spawn = spawn.up();
+                IBlockState piso = world.getBlockState(spawn.down());
                 if (!piso.getMaterial().blocksMovement() || piso.getMaterial().isLiquid()) continue;
-                BlockPos spawn = chao.up();
                 if (!world.isAirBlock(spawn) || !world.isAirBlock(spawn.up())) continue;
 
                 EntitySamuraiErrante samurai = new EntitySamuraiErrante(world);
@@ -193,6 +198,7 @@ public class EntitySamuraiErrante extends EntityMob {
                 if (!world.getCollisionBoxes(samurai, samurai.getEntityBoundingBox()).isEmpty()) continue;
                 if (!world.getEntitiesWithinAABB(Entity.class,
                         samurai.getEntityBoundingBox().grow(0.25D, 0.0D, 0.25D)).isEmpty()) continue;
+                samurai.enablePersistence(); // guardiao nao some quando o jogador se afasta
                 if (world.spawnEntity(samurai)) break;
             }
         }

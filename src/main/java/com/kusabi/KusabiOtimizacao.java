@@ -18,7 +18,7 @@ public final class KusabiOtimizacao {
         if (pos.getY() < 0 || pos.getY() >= mundo.getHeight()) return false;
         ESCRITAS.incrementAndGet();
         if (estado.equals(mundo.getBlockState(pos))) return false;
-        boolean mudou = mundo.setBlockState(pos, estado, 2);
+        boolean mudou = mundo.setBlockState(pos, estado, 2 | 16);
         if (mudou) ESCRITAS_EFETIVAS.incrementAndGet();
         return mudou;
     }

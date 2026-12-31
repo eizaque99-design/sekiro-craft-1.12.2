@@ -16,8 +16,6 @@ import net.minecraft.client.gui.inventory.GuiInventory;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.OpenGlHelper;
 import net.minecraft.client.renderer.entity.RenderManager;
-import net.minecraft.client.renderer.entity.RenderBiped;
-import net.minecraft.client.model.ModelBiped;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.client.settings.KeyBinding;
 import net.minecraft.entity.EntityLiving;
@@ -87,15 +85,6 @@ public class KusabiCliente {
             render.addLayer(new KusabiProtheseRender(render));
         }
         KusabiMovimentoCliente.iniciar();
-        net.minecraftforge.fml.client.registry.RenderingRegistry.registerEntityRenderingHandler(
-                EntitySamuraiErrante.class, manager -> new RenderBiped<EntitySamuraiErrante>(
-                        manager, new ModelBiped(), 0.5F) {
-                    private final ResourceLocation textura = new ResourceLocation(
-                            KusabiMod.ID, "textures/entity/samurai_errante.png");
-                    @Override protected ResourceLocation getEntityTexture(EntitySamuraiErrante entidade) {
-                        return textura;
-                    }
-                });
         teclaTravar = new KeyBinding("key.kusabi.travar", Keyboard.KEY_R, "key.categories.kusabi");
         teclaTrocar = new KeyBinding("key.kusabi.trocar", Keyboard.KEY_V, "key.categories.kusabi");
         teclaArvore = new KeyBinding("key.kusabi.arvore", Keyboard.KEY_K, "key.categories.kusabi");

@@ -7,6 +7,14 @@ key.kusabi.trocar=Switch target
 key.categories.kusabi=Kusabimaru
 key.kusabi.agachar=Crouch
 item.lamina_mortal.name=Mortal Blade
-entity.kusabi.ogro.name=Chained Ogre
-advancement.kusabi.sekiro=Sekiro
-advancement.kusabi.sekiro.desc=Even with one arm, the journey goes on.
+
+advancement.kusabi.sekiro=SEKIRO
+advancement.kusabi.sekiro.desc=Even without an arm, the journey continues.
+
+item.protese_shinobi.name=Shinobi Prosthetic
+
+key.kusabi.arvore=Skill tree
+
+item.katana_errante.name=Wandering Samurai Katana
+entity.kusabi.samurai_errante.name=Wandering Samurai
+entity.samurai_errante.name=Wandering Samurai

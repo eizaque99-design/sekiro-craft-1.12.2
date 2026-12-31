@@ -5,6 +5,7 @@ import java.util.Map;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.entity.EntityPlayerSP;
 import net.minecraft.client.model.ModelBiped;
+import net.minecraft.client.model.ModelRenderer;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.settings.KeyBinding;
 import net.minecraft.entity.Entity;
@@ -31,6 +32,7 @@ public class KusabiMovimentoCliente {
     static final double DASH_FORCA = 0.95D;
     static final double SALTO_EXTRA = 0.13D;    // altura aproximada: 2 blocos
     static final float CONTROLE_NO_AR = 0.012F;
+    static final float INCLINA_CORRIDA = 30F;   // graus do corpo para a frente
 
     private static KeyBinding teclaAgachar;
     private static boolean shiftAntes, correndo, dashNoAr;
@@ -98,8 +100,7 @@ public class KusabiMovimentoCliente {
         in.moveForward = agachar ? frente * 0.3F : frente;
         in.moveStrafe = agachar ? lado * 0.3F : lado;
 
-        boolean livre = !agachar && !p.isHandActive() && !KusabiMod.Postura.quebrada(p)
-                && !KusabiBracoCliente.caido(p);
+        boolean livre = !agachar && !p.isHandActive() && !KusabiMod.Postura.quebrada(p);
         if (shift && !shiftAntes && livre && dashRecarga <= 0 && (p.onGround || !dashNoAr)) {
             dash(p, frente, lado);
         }
@@ -190,7 +191,7 @@ public class KusabiMovimentoCliente {
         float yaw = ent.prevRenderYawOffset
                 + MathHelper.wrapDegrees(ent.renderYawOffset - ent.prevRenderYawOffset) * parcial;
         float direcao = dash > 0F ? s.angulo : 0F;
-        float inclina = dash > 0F ? 30F * dash : 18F * s.corrida;
+        float inclina = dash > 0F ? 30F * dash : INCLINA_CORRIDA * s.corrida;
 
         empurrado = true;
         GlStateManager.pushMatrix();
@@ -225,19 +226,31 @@ public class KusabiMovimentoCliente {
         }
         if (s.corrida < 0.02F) return;
         if (ent instanceof EntityPlayer && ((EntityPlayer) ent).isHandActive()) return;
+        // pose de velocista: corpo a frente, bracos esticados para tras, passada baixa
         float c = s.corrida;
-        float passo = MathHelper.cos(balanco * 0.6662F) * Math.min(1F, forca);
-        // braco da espada segue para tras; o outro balanca
-        m.bipedRightArm.rotateAngleX += (0.85F + passo * 0.25F - m.bipedRightArm.rotateAngleX) * c;
-        m.bipedRightArm.rotateAngleZ += (0.25F - m.bipedRightArm.rotateAngleZ) * c;
-        m.bipedLeftArm.rotateAngleX += (passo * 1.3F - m.bipedLeftArm.rotateAngleX) * c;
-        m.bipedRightLeg.rotateAngleX *= 1F + 0.25F * c;
-        m.bipedLeftLeg.rotateAngleX *= 1F + 0.25F * c;
-        // corrida: cotovelos dobrados e calcanhar subindo atras
-        float onda = MathHelper.sin(balanco * 0.6662F);
-        KusabiEsqueleto.Juntas.dobrar(j.cotoveloD, -0.45F, c);
-        KusabiEsqueleto.Juntas.dobrar(j.cotoveloE, -1.35F, c);
-        KusabiEsqueleto.Juntas.dobrar(j.joelhoD, 0.35F + Math.max(0F, onda) * 1.5F, c);
-        KusabiEsqueleto.Juntas.dobrar(j.joelhoE, 0.35F + Math.max(0F, -onda) * 1.5F, c);
+        float f = Math.min(1F, forca);
+        float passo = MathHelper.cos(balanco * 0.6662F) * f;
+        float onda = MathHelper.sin(balanco * 0.6662F) * f;
+        float inclina = (float) Math.toRadians(INCLINA_CORRIDA);
+
+        puxar(m.bipedRightArm, 0.90F + passo * 0.08F, 0F, 0.22F, c);
+        puxar(m.bipedLeftArm, 0.90F - passo * 0.08F, 0F, -0.22F, c);
+        // o corpo inteiro inclina, entao as pernas compensam para ficarem embaixo
+        puxar(m.bipedRightLeg, passo * 0.95F - inclina, 0F, 0F, c);
+        puxar(m.bipedLeftLeg, -passo * 0.95F - inclina, 0F, 0F, c);
+        m.bipedHead.rotateAngleX -= inclina * c;     // olhar continua para a frente
+        m.bipedHeadwear.rotateAngleX = m.bipedHead.rotateAngleX;
+
+        KusabiEsqueleto.Juntas.dobrar(j.cotoveloD, -0.15F, c);
+        KusabiEsqueleto.Juntas.dobrar(j.cotoveloE, -0.15F, c);
+        // joelho dobra pouco: o pe nao chega perto das costas
+        KusabiEsqueleto.Juntas.dobrar(j.joelhoD, 0.15F + Math.max(0F, onda) * 0.60F, c);
+        KusabiEsqueleto.Juntas.dobrar(j.joelhoE, 0.15F + Math.max(0F, -onda) * 0.60F, c);
+    }
+
+    private static void puxar(ModelRenderer parte, float x, float y, float z, float peso) {
+        parte.rotateAngleX += (x - parte.rotateAngleX) * peso;
+        parte.rotateAngleY += (y - parte.rotateAngleY) * peso;
+        parte.rotateAngleZ += (z - parte.rotateAngleZ) * peso;
     }
 }

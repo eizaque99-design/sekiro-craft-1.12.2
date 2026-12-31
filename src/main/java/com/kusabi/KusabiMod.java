@@ -16,6 +16,7 @@ import net.minecraft.potion.Potion;
 import net.minecraft.potion.PotionEffect;
 import net.minecraft.util.*;
 import net.minecraft.util.math.Vec3d;
+import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.text.TextComponentString;
 import net.minecraft.world.World;
 import net.minecraft.world.WorldServer;
@@ -29,13 +30,15 @@ import net.minecraftforge.event.entity.player.AttackEntityEvent;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.common.event.FMLInitializationEvent;
+import net.minecraftforge.fml.common.event.FMLPreInitializationEvent;
 import net.minecraftforge.fml.common.event.FMLServerStartingEvent;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 import net.minecraftforge.fml.common.registry.GameRegistry;
+import net.minecraftforge.fml.common.registry.EntityRegistry;
 
-@Mod(modid = KusabiMod.ID, name = "Kusabimaru", version = "1.1")
+@Mod(modid = KusabiMod.ID, name = "Kusabimaru", version = "1.2")
 @Mod.EventBusSubscriber(modid = KusabiMod.ID)
 public class KusabiMod {
     public static final String ID = "kusabi";
@@ -50,26 +53,38 @@ public class KusabiMod {
     static final float MULTIPLICADOR = 2.5F;
 
     public static final Item KUSABIMARU = new ItemKusabimaru();
+    public static final Item PROTESE_SHINOBI = new ItemProthese();
+    public static final Item KATANA_ERRANTE = new ItemKatanaErrante();
     public static final Potion QUEBRADA = new EfeitoQuebrada();
+
+    @Mod.EventHandler
+    public void preIniciar(FMLPreInitializationEvent e) {
+        KusabiConfig.carregar(e.getSuggestedConfigurationFile());
+        // renderizador de entidade precisa ser registrado aqui, antes do init
+        if (e.getSide().isClient()) KusabiSamuraiRender.registrar();
+        EntityRegistry.registerModEntity(new ResourceLocation(ID, "samurai_errante"),
+                EntitySamuraiErrante.class, "samurai_errante", 1, this, 64, 3, true,
+                0x29252A, 0x8C2424);
+    }
 
     @Mod.EventHandler
     public void iniciar(FMLInitializationEvent e) {
         KusabiExtras.registrarRede();
         GameRegistry.registerWorldGenerator(new KusabiMundo(), 10);
-        GameRegistry.registerWorldGenerator(new KusabiConstrucoes(), 20);
-        KusabiBraco.registrarRede();
         if (e.getSide().isClient()) KusabiCliente.iniciar();
     }
 
     @Mod.EventHandler
-    public void comandos(FMLServerStartingEvent e) {
-        e.registerServerCommand(new KusabiConstrucoes.Comando());
+    public void registrarComandos(FMLServerStartingEvent e) {
+        e.registerServerCommand(new KusabiComando());
     }
 
     // ---------------- Registro ----------------
     @SubscribeEvent
     public static void itens(RegistryEvent.Register<Item> e) {
         e.getRegistry().register(KUSABIMARU);
+        e.getRegistry().register(PROTESE_SHINOBI);
+        e.getRegistry().register(KATANA_ERRANTE);
     }
 
     @SubscribeEvent
@@ -82,6 +97,10 @@ public class KusabiMod {
     public static void modelos(ModelRegistryEvent e) {
         ModelLoader.setCustomModelResourceLocation(KUSABIMARU, 0,
                 new ModelResourceLocation(KUSABIMARU.getRegistryName(), "inventory"));
+        ModelLoader.setCustomModelResourceLocation(PROTESE_SHINOBI, 0,
+                new ModelResourceLocation(PROTESE_SHINOBI.getRegistryName(), "inventory"));
+        ModelLoader.setCustomModelResourceLocation(KATANA_ERRANTE, 0,
+                new ModelResourceLocation(KATANA_ERRANTE.getRegistryName(), "inventory"));
     }
 
     // ---------------- Item ----------------
@@ -127,6 +146,53 @@ public class KusabiMod {
         @Override
         public void onPlayerStoppedUsing(ItemStack stack, World world, EntityLivingBase ent, int timeLeft) {
             ent.getEntityData().setLong("soltou", world.getTotalWorldTime());
+        }
+    }
+
+
+    /** Katana exclusiva do Samurai Errante; visual e postura de bloqueio proprios. */
+    public static class ItemKatanaErrante extends ItemSword {
+        ItemKatanaErrante() {
+            super(ToolMaterial.WOOD);
+            setRegistryName(ID, "katana_errante");
+            setUnlocalizedName("katana_errante");
+            setCreativeTab(CreativeTabs.COMBAT);
+        }
+
+        @Override public EnumAction getItemUseAction(ItemStack stack) { return EnumAction.BLOCK; }
+        @Override public int getMaxItemUseDuration(ItemStack stack) { return 72000; }
+        @Override public int getDamage(ItemStack stack) { return 0; }
+        @Override public void setDamage(ItemStack stack, int damage) { super.setDamage(stack, 0); }
+        @Override public boolean isDamageable() { return false; }
+        @Override public boolean showDurabilityBar(ItemStack stack) { return false; }
+    }
+
+    /** Item instalavel: consome a unidade e substitui o estado de ausencia do antebraco. */
+    public static class ItemProthese extends Item {
+        ItemProthese() {
+            setRegistryName(ID, "protese_shinobi");
+            setUnlocalizedName("protese_shinobi");
+            setCreativeTab(CreativeTabs.TOOLS);
+            setMaxStackSize(1);
+        }
+
+        @Override
+        public ActionResult<ItemStack> onItemRightClick(World world, EntityPlayer player, EnumHand hand) {
+            ItemStack stack = player.getHeldItem(hand);
+            if (!player.getEntityData().getBoolean("kusabi_sekiro_braco")
+                    || player.getEntityData().getBoolean("kusabi_sekiro_protese")
+                    || !KusabiExtras.podeInstalarProthese(player)) {
+                if (world.isRemote) player.sendStatusMessage(
+                        new TextComponentString("A prótese não pode ser instalada neste estado."), true);
+                return new ActionResult<>(EnumActionResult.FAIL, stack);
+            }
+            if (world.isRemote) return new ActionResult<>(EnumActionResult.SUCCESS, stack);
+
+            player.getEntityData().setBoolean("kusabi_sekiro_protese", true);
+            stack.shrink(1);
+            KusabiExtras.sincronizarBraco(player);
+            player.sendMessage(new TextComponentString("A Prótese Shinobi foi instalada. Seu braço agora está revestido e a segunda mão está funcional."));
+            return new ActionResult<>(EnumActionResult.SUCCESS, stack);
         }
     }
 
@@ -192,6 +258,17 @@ public class KusabiMod {
             e.setCanceled(true);
             return;
         }
+        if (alvo instanceof EntitySamuraiErrante && atacante instanceof EntityPlayer
+                && ((EntitySamuraiErrante) alvo).estaBloqueando()
+                && !e.getSource().isExplosion()) {
+            e.setCanceled(true);
+            ((EntitySamuraiErrante) alvo).receberGolpeBloqueado();
+            Postura.somar((EntityPlayer) atacante, 8F);
+            som((EntityLivingBase) alvo, SoundEvents.ITEM_SHIELD_BLOCK, 1.1F);
+            faiscas((EntityLivingBase) alvo, EnumParticleTypes.CRIT, 8);
+            return;
+        }
+
         if (!(alvo instanceof EntityPlayer) || atacante == null || atacante == alvo
                 || e.getSource().getImmediateSource() == null || e.getSource().isExplosion()) return;
         EntityPlayer p = (EntityPlayer) alvo;
@@ -228,8 +305,15 @@ public class KusabiMod {
 
     @SubscribeEvent
     public static void aoSofrerDano(LivingHurtEvent e) {
-        if (!e.getEntityLiving().world.isRemote && Postura.quebrada(e.getEntityLiving())) {
+        if (e.getEntityLiving().world.isRemote) return;
+        if (Postura.quebrada(e.getEntityLiving())) {
             e.setAmount(e.getAmount() * MULTIPLICADOR);
+            return;
+        }
+        if (e.getEntityLiving() instanceof EntitySamuraiErrante
+                && e.getSource().getTrueSource() instanceof EntityPlayer) {
+            ((EntitySamuraiErrante) e.getEntityLiving()).registrarDanoPostura(
+                    Math.min(28F, Math.max(10F, e.getAmount() * 5F)));
         }
     }
 

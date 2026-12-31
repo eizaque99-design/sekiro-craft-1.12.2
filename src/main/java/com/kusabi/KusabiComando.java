@@ -18,7 +18,7 @@ public class KusabiComando extends CommandBase {
 
     @Override
     public String getUsage(ICommandSender sender) {
-        return "/kusabi templo";
+        return "/kusabi templo  |  /kusabi gerar <santuario|pagode|torre|portao|templo|castelo|samurai>";
     }
 
     @Override
@@ -29,8 +29,9 @@ public class KusabiComando extends CommandBase {
     @Override
     public void execute(MinecraftServer server, ICommandSender sender, String[] args)
             throws CommandException {
-        if (args.length != 1 || !"templo".equalsIgnoreCase(args[0])) {
-            throw new CommandException("Uso: /kusabi templo");
+        boolean gerar = args.length == 2 && "gerar".equalsIgnoreCase(args[0]);
+        if (!gerar && (args.length != 1 || !"templo".equalsIgnoreCase(args[0]))) {
+            throw new CommandException("Uso: " + getUsage(sender));
         }
 
         World world = sender.getEntityWorld();
@@ -41,6 +42,11 @@ public class KusabiComando extends CommandBase {
         BlockPos referencia = sender.getPosition();
         if (sender.getCommandSenderEntity() != null) {
             referencia = referencia.offset(sender.getCommandSenderEntity().getHorizontalFacing(), 8);
+        }
+
+        if (gerar) {
+            testar(world, referencia, args[1].toLowerCase(), sender);
+            return;
         }
 
         BlockPos localEscultor = KusabiMundo.gerarTemploDilapidado(world, referencia);
@@ -58,5 +64,23 @@ public class KusabiComando extends CommandBase {
 
         sender.sendMessage(new TextComponentString(
                 "Templo Dilapidado gerado. O Escultor está no salão principal."));
+    }
+
+    /** Gera na frente do jogador, para testar sem procurar pelo mundo. */
+    private void testar(World world, BlockPos ref, String tipo, ICommandSender sender)
+            throws CommandException {
+        if ("samurai".equals(tipo)) {
+            EntitySamuraiErrante s = new EntitySamuraiErrante(world);
+            s.setPosition(ref.getX() + 0.5D, ref.getY(), ref.getZ() + 0.5D);
+            s.enablePersistence();
+            world.spawnEntity(s);
+            return;
+        }
+        if (sender.getCommandSenderEntity() != null) {
+            ref = ref.offset(sender.getCommandSenderEntity().getHorizontalFacing(), 6);
+        }
+        if (!KusabiMundo.construir(world, ref.getX() - 7, ref.getZ() - 7, tipo, world.rand)) {
+            throw new CommandException("Tipo desconhecido ou terreno ruim (agua ou desnivel).");
+        }
     }
 }
