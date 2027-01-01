@@ -28,9 +28,9 @@ import net.minecraftforge.fml.common.registry.EntityEntryBuilder;
 
 /** Chained Ogre: guardiao do castelo. Usa o mesmo sistema de postura dos outros mobs. */
 public class KusabiOgro extends EntityMob {
-    public static final int NADA = 0, ESMAGAR = 1, VARRER = 2;
-    static final int[] DURACAO = {0, 60, 44};
-    static final int[] IMPACTO = {0, 36, 24};
+    public static final int NADA = 0, ESMAGAR = 1, VARRER = 2, AGARRAR = 3;
+    static final int[] DURACAO = {0, 60, 44, 70};
+    static final int[] IMPACTO = {0, 36, 24, 28};
     static final float DANO_PESADO = 12F, DANO_COMUM = 6F;
 
     private static final DataParameter<Integer> ATAQUE =
@@ -39,6 +39,8 @@ public class KusabiOgro extends EntityMob {
     /** Verdadeiro so durante o dano do golpe pesado. */
     boolean golpePesado;
     private int tempoAtaque, descanso;
+    private EntityPlayerMP preso;          // jogador agarrado
+    private static final int ARREMESSO = 52;
     int ataqueCliente; // ticks do ataque atual, para a animacao
 
     private final BossInfoServer barra = new BossInfoServer(getDisplayName(),
@@ -114,7 +116,9 @@ public class KusabiOgro extends EntityMob {
     @Override
     public boolean attackEntityAsMob(net.minecraft.entity.Entity alvo) {
         if (ataque() != NADA || descanso > 0 || KusabiMod.Postura.quebrada(this)) return false;
-        dataManager.set(ATAQUE, rand.nextInt(3) == 0 ? ESMAGAR : VARRER);
+        int sorte = rand.nextInt(10);
+        dataManager.set(ATAQUE, sorte < 3 ? ESMAGAR : sorte < 5 ? AGARRAR : VARRER);
+        preso = null;
         tempoAtaque = 0;
         playSound(SoundEvents.ENTITY_IRONGOLEM_HURT, 1.5F, 0.5F);
         return false;
@@ -132,6 +136,7 @@ public class KusabiOgro extends EntityMob {
         int a = ataque();
         if (a == NADA) return;
         if (KusabiMod.Postura.quebrada(this) || !isEntityAlive()) { // postura quebrada interrompe
+            preso = null;
             dataManager.set(ATAQUE, NADA);
             return;
         }
@@ -142,11 +147,55 @@ public class KusabiOgro extends EntityMob {
         if (alvo != null && tempoAtaque < IMPACTO[a] - 6) faceEntity(alvo, 15F, 15F);
         renderYawOffset = rotationYaw = rotationYawHead;
         tempoAtaque++;
-        if (tempoAtaque == IMPACTO[a]) golpear(a);
+        if (tempoAtaque == IMPACTO[a]) {
+            if (a == AGARRAR) agarrar();
+            else golpear(a);
+        }
+        if (preso != null) segurar();
         if (tempoAtaque >= DURACAO[a]) {
             dataManager.set(ATAQUE, NADA);
             descanso = 20;
         }
+    }
+
+    /** Pega o jogador a frente. Nao ha defesa nem parry: so sair do alcance. */
+    private void agarrar() {
+        double fx = -Math.sin(Math.toRadians(rotationYaw)), fz = Math.cos(Math.toRadians(rotationYaw));
+        double melhor = 5.5D;
+        for (EntityPlayer p : world.getEntitiesWithinAABB(EntityPlayer.class,
+                getEntityBoundingBox().grow(5D, 1D, 5D))) {
+            if (!(p instanceof EntityPlayerMP) || p.isCreative() || p.isSpectator() || !p.isEntityAlive()) continue;
+            double dx = p.posX - posX, dz = p.posZ - posZ, dist = Math.sqrt(dx * dx + dz * dz);
+            if (dist < melhor && (dist < 0.5D || (dx * fx + dz * fz) / dist > 0.5D)) {
+                preso = (EntityPlayerMP) p;
+                melhor = dist;
+            }
+        }
+        if (preso != null) playSound(SoundEvents.ENTITY_IRONGOLEM_ATTACK, 2F, 0.5F);
+    }
+
+    /** Levanta o jogador na frente do Ogro e, no fim, arremessa. */
+    private void segurar() {
+        if (!preso.isEntityAlive() || preso.world != world) {
+            preso = null;
+            return;
+        }
+        double fx = -Math.sin(Math.toRadians(rotationYaw)), fz = Math.cos(Math.toRadians(rotationYaw));
+        double sobe = net.minecraft.util.math.MathHelper.clamp((tempoAtaque - 30) / 16D, 0D, 1D);
+        preso.fallDistance = 0F;
+        if (tempoAtaque < ARREMESSO) {
+            preso.connection.setPlayerLocation(posX + fx * 2.6D, posY + 1.4D + 2.4D * sobe,
+                    posZ + fz * 2.6D, rotationYaw + 180F, 10F);
+            return;
+        }
+        // sem atacante na fonte de dano: nao da para bloquear
+        preso.attackEntityFrom(new DamageSource("kusabiArremesso"), 8F);
+        preso.motionX = fx * 2.4D;
+        preso.motionY = 0.85D;
+        preso.motionZ = fz * 2.4D;
+        preso.velocityChanged = true;
+        playSound(SoundEvents.ENTITY_IRONGOLEM_ATTACK, 2F, 0.7F);
+        preso = null;
     }
 
     private void golpear(int tipo) {

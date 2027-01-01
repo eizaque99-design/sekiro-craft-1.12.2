@@ -79,29 +79,29 @@ public class KusabiAnim {
             {0.70F,  55, -30,   80, -20,   20, -35,   0.8F, -1.1F,  1.0F,    0,  30, 0.34F},
             {1.00F,  80, -45,  130, -10,   30, -45,   1.0F, -1.0F,  0.9F,    0,  26, 0.30F},
         },
-        { // Shirasaya 1: saque horizontal, da cintura esquerda para a direita
-            {0.00F, -40, -40, -120, -10,  -30, -50,  -0.6F, -0.3F,  0.3F,    0,  8, 0.08F},
-            {0.30F, -55, -30, -150,   0,  -25, -40,  -0.9F, -0.5F,  0.5F,    0, 14, 0.14F},
-            {0.55F,  30,   0,  -20,   0,  -60, -50,   0.1F, -0.9F,  0.7F,    0, 16, 0.16F},
-            {1.00F, 100,   5,   70,   0, -100, -40,   0.8F, -0.9F,  0.7F,    0, 10, 0.14F},
+        { // Shirasaya 1: da ponta para baixo, sobe ate o topo da cabeca
+            {0.00F,  85, -55,    0, -35, -140, -45,   0.3F, -0.35F, 0.35F,    0,  4, 0.04F},
+            {0.28F,  60, -70,  150, -30, -120, -30,   0.6F, -0.6F,  0.5F,     0, 14, 0.14F},
+            {0.58F,  10,   0,    0,  60, -140, -35,  -0.1F, -0.6F,  0.5F,     0,  4, 0.08F},
+            {1.00F,  10,  75,  180,  20, -150, -20,  -0.4F, -0.4F,  0.4F,     0,-10, 0.00F},
         },
-        { // Shirasaya 2: volta em diagonal, de cima para baixo
-            {0.00F, 100,   5,   70,   0, -100, -40,   0.8F, -0.9F,  0.7F,    0, 10, 0.14F},
-            {0.35F,  80,  65,  160,  30, -110, -30,   0.6F, -0.5F,  0.5F,    0, -6, 0.06F},
-            {0.60F,   0,   0,  -30,   0, -120, -40,  -0.3F, -0.8F,  0.7F,    0, 16, 0.15F},
-            {1.00F, -50, -40, -110, -20, -130, -40,  -0.7F, -0.8F,  0.7F,    0, 18, 0.16F},
+        { // Shirasaya 2: giro com corte horizontal
+            {0.00F,  10,  75,  180,  20, -150, -20,  -0.4F, -0.4F,  0.4F,     0,-10, 0.00F},
+            {0.18F,  95,   0,   20,   0, -110, -10,   0.4F, -0.8F,  0.8F,     0, 16, 0.18F},
+            {0.82F,  70,   0,  -10,   0, -110, -10,  -0.2F, -0.8F,  0.8F,   360, 16, 0.18F},
+            {1.00F,  30,  10,  -70,  10, -130, -30,  -0.5F, -0.6F,  0.5F,   360, 10, 0.12F},
         },
-        { // Shirasaya 3: estocada longa
-            {0.00F, -50, -40, -110, -20, -130, -40,  -0.7F, -0.8F,  0.7F,    0, 18, 0.16F},
-            {0.45F,  70, -10,    0,  10,  -10,   0,   0.9F, -0.2F,  0.2F,    0, -4, 0.05F},
-            {0.62F,   5,   5,    0,   5, -150, -20,  -0.5F, -1.2F,  1.0F,    0, 24, 0.28F},
-            {1.00F,   5,   0,    0,   0, -150, -30,  -0.5F, -1.2F,  1.0F,    0, 20, 0.26F},
+        { // Shirasaya 3: transversal, do alto esquerdo para baixo direito
+            {0.00F,  30,  10,  -70,  10, -130, -30,  -0.5F, -0.6F,  0.5F,     0, 10, 0.12F},
+            {0.30F, -40,  60, -150,  30,  -90, -10,  -0.8F, -0.3F,  0.3F,     0,-10, 0.04F},
+            {0.60F,  20,   0,    0,   0, -130, -40,   0.1F, -1.0F,  0.8F,     0, 20, 0.22F},
+            {1.00F,  80, -45,  120, -20, -150, -40,   0.7F, -0.9F,  0.7F,     0, 16, 0.18F},
         },
-        { // Shirasaya 4 (arvore): corte vertical das duas maos
-            {0.00F,   5,   0,    0,   0, -150, -30,  -0.5F, -1.2F,  1.0F,    0, 20, 0.26F},
-            {0.45F,   0,  80,  180,  15,   25,  75,   0.0F, -0.2F,  0.2F,    0,-16, 0.00F},
-            {0.65F,   0, -25,    0,  30,   30, -25,   0.0F, -1.0F,  0.9F,    0, 28, 0.22F},
-            {1.00F,   0, -50,    0,  10,   30, -50,   0.0F, -1.0F,  0.9F,    0, 30, 0.24F},
+        { // Shirasaya 4 (arvore): corte vertical
+            {0.00F,  80, -45,  120, -20, -150, -40,   0.7F, -0.9F,  0.7F,     0, 16, 0.18F},
+            {0.45F,   0,  80,  180,  15, -120,  20,   0.0F, -0.2F,  0.2F,     0,-16, 0.00F},
+            {0.65F,   0, -25,    0,  30, -140, -30,   0.0F, -1.0F,  0.9F,     0, 28, 0.22F},
+            {1.00F,   0, -50,    0,  10, -140, -40,   0.0F, -1.0F,  0.9F,     0, 30, 0.24F},
         },
     };
     // Dobras por golpe: cotovelo na armada, cotovelo no corte, joelho direito, joelho esquerdo (rad)
@@ -365,6 +365,7 @@ public class KusabiAnim {
                        float limbSwing, float limbSwingAmount, float idade) {
         if (idade == 0F) return; // mao em primeira pessoa fica reta
         dobrasNaturais(j, (EntityPlayer) ent, limbSwing, limbSwingAmount);
+        guardaShirasaya(m, j, (EntityPlayer) ent, limbSwingAmount, idade);
         Anim a = atualizar(ent, idade);
         if (a == null) {
             KusabiMovimentoCliente.posar(m, j, ent, limbSwing, limbSwingAmount, idade);
@@ -384,7 +385,7 @@ public class KusabiAnim {
         apontar(m.bipedLeftArm, direcao(p[4], p[5]), direcao(0F, 0F), peso);
 
         // no giro e no final as pernas sempre fazem a base
-        boolean base = a.etapa == KusabiCombo.GIRO || a.etapa == KusabiCombo.FINAL || a.etapa >= KusabiCombo.MORTAL;
+        boolean base = a.etapa == KusabiCombo.GIRO || a.etapa == KusabiCombo.FINAL || a.etapa >= KusabiCombo.MORTAL; // Shirasaya inclusa
         float pernas = base ? peso : peso * (1F - Math.min(1F, limbSwingAmount * 2F));
         m.bipedRightLeg.rotateAngleX = mistura(m.bipedRightLeg.rotateAngleX, p[7], pernas);
         m.bipedLeftLeg.rotateAngleX = mistura(m.bipedLeftLeg.rotateAngleX, p[8], pernas);
@@ -398,6 +399,22 @@ public class KusabiAnim {
         KusabiEsqueleto.Juntas.dobrar(j.cotoveloE, cotovelo - 0.2F, peso);
         KusabiEsqueleto.Juntas.dobrar(j.joelhoD, d[2] * descida, pernas);
         KusabiEsqueleto.Juntas.dobrar(j.joelhoE, d[3] * descida, pernas);
+    }
+
+    /** Postura da Shirasaya: ponta para baixo, um pe a frente e passo leve. */
+    private static void guardaShirasaya(ModelBiped m, KusabiEsqueleto.Juntas j, EntityPlayer p,
+                                        float forca, float idade) {
+        if (p.getHeldItemMainhand().getItem() != KusabiShirasaya.SHIRASAYA || p.isHandActive()) return;
+        float andando = Math.min(1F, forca * 1.5F);
+        float respira = MathHelper.sin(idade * 0.07F);
+        apontar(m.bipedRightArm, direcao(85F, -55F + respira * 2F), direcao(0F, -35F), 1F);
+        m.bipedLeftArm.rotateAngleX += 0.25F;
+        m.bipedLeftArm.rotateAngleZ -= 0.15F + respira * 0.03F;
+        // passada curta ao andar; parado, direita a frente e esquerda atras
+        m.bipedRightLeg.rotateAngleX = m.bipedRightLeg.rotateAngleX * (0.4F + 0.3F * andando) - 0.3F * (1F - andando);
+        m.bipedLeftLeg.rotateAngleX = m.bipedLeftLeg.rotateAngleX * (0.4F + 0.3F * andando) + 0.3F * (1F - andando);
+        j.joelhoD.rotateAngleX += 0.25F * (1F - andando);
+        j.joelhoE.rotateAngleX += 0.1F * (1F - andando);
     }
 
     /** Dobras de andar e defender. */

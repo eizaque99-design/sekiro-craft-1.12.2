@@ -237,6 +237,24 @@ public class KusabiOgroCliente {
                 abre = 0.14F + 0.8F * alto + 0.3F * impacto;
                 cabecada = tremor(t, 25F) * 0.35F;
             }
+            if (o.ataque() == KusabiOgro.AGARRAR) {
+                // abre os bracos (aviso), fecha, levanta e arremessa
+                float abreMais = rampa(t, 0F, 18F), fecha = rampa(t, 23F, 28F), ergue = rampa(t, 31F, 46F);
+                float joga = rampa(t, 49F, 54F), volta = rampa(t, 58F, 70F), p = abreMais * (1F - volta);
+                float bracos = mistura(mistura(-1.1F, -1.5F, fecha), -2.5F, ergue);
+                bracos = mistura(bracos, -0.9F, joga);
+                bracoDx = mistura(bracoDx, bracos, p);
+                bracoEx = mistura(bracoEx, bracos, p);
+                abre = mistura(abre, mistura(mistura(1.25F, 0.02F, fecha), 0.7F, joga), p);
+                cotovelo = mistura(cotovelo, -0.7F * fecha * (1F - joga), p);
+                inclina = mistura(inclina, mistura(mistura(0.6F, -0.2F, ergue), 0.9F, joga), p);
+                cabecada = -0.4F * ergue * (1F - joga) + tremor(t, 52F) * 0.3F;
+                float agacha = (abreMais * (1F - ergue) + joga) * (1F - volta);
+                coxaD = mistura(coxaD, -0.7F, agacha);
+                joelhoD = mistura(joelhoD, 1.1F, agacha);
+                joelhoE = mistura(joelhoE, 0.9F, agacha);
+                desce = 5F * agacha;
+            }
             if (KusabiMod.Postura.quebrada(o)) {
                 inclina = 0.9F;
                 coxaD = coxaE = -1.0F;

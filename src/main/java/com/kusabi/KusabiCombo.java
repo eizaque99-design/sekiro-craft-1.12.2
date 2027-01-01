@@ -26,8 +26,8 @@ import net.minecraftforge.fml.common.network.simpleimpl.MessageContext;
 public class KusabiCombo {
     // Uma posicao por golpe (20 ticks = 1 segundo)
     // 1 diagonal desce | 2 diagonal sobe | 3 giro | 4 corte para tras | 5 vertical
-    static final int[] DURACAO = {8, 8, 11, 8, 16, 16, 20, 9, 9, 14, 18};
-    static final int[] IMPACTO = {4, 4, 6, 4, 9, 9, 11, 4, 4, 8, 11};
+    static final int[] DURACAO = {8, 8, 11, 8, 16, 16, 20, 11, 12, 11, 18};
+    static final int[] IMPACTO = {4, 4, 6, 4, 9, 9, 11, 6, 7, 6, 11};
     static final float[] DANO = {1.0F, 1.1F, 1.3F, 1.2F, 2.0F, 1F, 1F, 1.1F, 1.2F, 1.8F, 2.4F};
     static final float[] POSTURA = {8F, 10F, 14F, 12F, 30F, 60F, 60F, 9F, 9F, 20F, 28F};
     static final int JANELA_COMBO = 14;   // tempo para continuar depois do golpe
@@ -210,7 +210,7 @@ public class KusabiCombo {
         if (e == p || e instanceof EntityArmorStand || !e.isEntityAlive()
                 || p.getDistance(e) > alcance(etapa) + e.width / 2 || !p.canEntityBeSeen(e)) return false;
         if (e instanceof IEntityOwnable && ((IEntityOwnable) e).getOwner() == p) return false;
-        if (etapa == GIRO) return true;
+        if (etapa == GIRO || etapa == SHIRA + 1) return true; // giros pegam em volta
         Vec3d olhar = p.getLookVec();
         Vec3d para = new Vec3d(e.posX - p.posX, 0, e.posZ - p.posZ).normalize();
         double minimo = etapa == FINAL || etapa == SHIRA + 3 ? 0.7D : 0.25D;
@@ -218,7 +218,7 @@ public class KusabiCombo {
     }
 
     private static void acertar(EntityPlayer p, int etapa) {
-        KusabiMod.faiscas(p, EnumParticleTypes.SWEEP_ATTACK, etapa == GIRO ? 4 : 1);
+        KusabiMod.faiscas(p, EnumParticleTypes.SWEEP_ATTACK, etapa == GIRO || etapa == SHIRA + 1 ? 4 : 1);
         boolean acertou = false;
         for (EntityLivingBase e : p.world.getEntitiesWithinAABB(EntityLivingBase.class,
                 p.getEntityBoundingBox().grow(alcance(etapa)))) {
@@ -249,7 +249,7 @@ public class KusabiCombo {
         if (fogo > 0) alvo.setFire(fogo * 4);
         p.setLastAttackedEntity(alvo);
         espada.hitEntity(alvo, p);
-        if (etapa == FINAL || etapa >= SHIRA + 2) {
+        if (etapa == FINAL || etapa >= SHIRA + 2) { // golpes finais empurram
             alvo.knockBack(p, 0.8F, p.posX - alvo.posX, p.posZ - alvo.posZ);
             alvo.velocityChanged = true;
         }
