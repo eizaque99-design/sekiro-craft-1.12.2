@@ -1,0 +1,29 @@
+{
+ "display": {
+  "icon": {
+   "item": "kusabi:shirasaya"
+  },
+  "title": {
+   "translate": "advancement.kusabi.emma"
+  },
+  "description": {
+   "translate": "advancement.kusabi.emma.desc"
+  },
+  "frame": "task",
+  "show_toast": true,
+  "announce_to_chat": true
+ },
+ "criteria": {
+  "obter": {
+   "trigger": "minecraft:inventory_changed",
+   "conditions": {
+    "items": [
+     {
+      "item": "kusabi:shirasaya"
+     }
+    ]
+   }
+  }
+ },
+ "parent": "kusabi:okami"
+}

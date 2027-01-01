@@ -26,14 +26,17 @@ import net.minecraftforge.fml.common.network.simpleimpl.MessageContext;
 public class KusabiCombo {
     // Uma posicao por golpe (20 ticks = 1 segundo)
     // 1 diagonal desce | 2 diagonal sobe | 3 giro | 4 corte para tras | 5 vertical
-    static final int[] DURACAO = {8, 8, 11, 8, 16, 16, 20};
-    static final int[] IMPACTO = {4, 4, 6, 4, 9, 9, 11};
-    static final float[] DANO = {1.0F, 1.1F, 1.3F, 1.2F, 2.0F, 1F, 1F};
-    static final float[] POSTURA = {8F, 10F, 14F, 12F, 30F, 60F, 60F};
+    static final int[] DURACAO = {8, 8, 11, 8, 16, 16, 20, 9, 9, 14, 18};
+    static final int[] IMPACTO = {4, 4, 6, 4, 9, 9, 11, 4, 4, 8, 11};
+    static final float[] DANO = {1.0F, 1.1F, 1.3F, 1.2F, 2.0F, 1F, 1F, 1.1F, 1.2F, 1.8F, 2.4F};
+    static final float[] POSTURA = {8F, 10F, 14F, 12F, 30F, 60F, 60F, 9F, 9F, 20F, 28F};
     static final int JANELA_COMBO = 14;   // tempo para continuar depois do golpe
     static final double ALCANCE = 4.2D;
     static final int GIRO = 2;            // 3o ataque: acerta em volta
     static final int FINAL = 4;
+    static final int SHIRA = 7;           // 7 a 10: combo da Shirasaya (o 4o vem da arvore)
+
+    static boolean mortal(int etapa) { return etapa == MORTAL || etapa == MORTAL + 1; }
     static final int TOTAL_KUSABI = 5;    // golpes do combo da Kusabimaru
     static final int MORTAL = 5;          // 5 e 6: o X da Lamina Mortal
     static final float DANO_MORTAL = 40F; // por corte
@@ -101,19 +104,21 @@ public class KusabiCombo {
 
     // ---------------- Logica ----------------
     static boolean podeAtacar(EntityPlayer p, int etapa) {
-        boolean mortalPermitida = etapa < MORTAL
+        boolean mortalPermitida = !mortal(etapa)
                 || (p.getEntityData().getBoolean("kusabi_mortal_desbloqueada")
                 && p.getEntityData().getBoolean("kusabi_mortal_equipada")
                 && p.getEntityData().getBoolean("kusabi_mortal_troca_ativa"));
         return mortalPermitida && p.isEntityAlive() && !p.isSpectator() && !p.isHandActive()
                 && p.getHeldItemMainhand().getItem()
-                        == (etapa >= MORTAL ? KusabiLamina.LAMINA : KusabiMod.KUSABIMARU)
+                        == (mortal(etapa) ? KusabiLamina.LAMINA
+                                : etapa >= SHIRA ? KusabiShirasaya.SHIRASAYA : KusabiMod.KUSABIMARU)
                 && !KusabiMod.Postura.quebrada(p) && KusabiBraco.caido(p) == 0;
     }
 
     static void clicar(EntityPlayerMP p, int alvo) {
         boolean mortal = p.getHeldItemMainhand().getItem() == KusabiLamina.LAMINA;
-        if (!podeAtacar(p, mortal ? MORTAL : 0)) return;
+        int base = p.getHeldItemMainhand().getItem() == KusabiShirasaya.SHIRASAYA ? SHIRA : 0;
+        if (!podeAtacar(p, mortal ? MORTAL : base)) return;
         NBTTagCompound d = p.getEntityData();
         d.setInteger("comboAlvo", alvo);
         long agora = p.world.getTotalWorldTime();
@@ -129,8 +134,9 @@ public class KusabiCombo {
             return;
         }
         long parado = agora - d.getLong("comboFim");
-        int etapa = parado >= 0 && parado <= JANELA_COMBO ? d.getInteger("comboProxima") : 0;
-        if (etapa >= TOTAL_KUSABI) etapa = 0;
+        int etapa = parado >= 0 && parado <= JANELA_COMBO ? d.getInteger("comboProxima") : base;
+        int total = base == SHIRA ? KusabiShirasaya.golpes(p) : TOTAL_KUSABI;
+        if (etapa < base || etapa >= base + total) etapa = base;
         comecar(p, etapa);
     }
 
@@ -143,10 +149,10 @@ public class KusabiCombo {
         d.setInteger("comboEtapa", etapa);
         d.setLong("comboInicio", p.world.getTotalWorldTime());
         if (etapa == MORTAL) d.setBoolean("mortalPendente", true);
-        if (etapa >= MORTAL && p instanceof EntityPlayerMP) KusabiHabilidades.marcarGolpe((EntityPlayerMP) p);
+        if (mortal(etapa) && p instanceof EntityPlayerMP) KusabiHabilidades.marcarGolpe((EntityPlayerMP) p);
         if (etapa == MORTAL + 1) recarregar(p);
         avisarClientes(p, etapa);
-        KusabiMod.som(p, SoundEvents.ENTITY_PLAYER_ATTACK_SWEEP, etapa == FINAL ? 0.6F : 1.2F + etapa * 0.15F);
+        KusabiMod.som(p, SoundEvents.ENTITY_PLAYER_ATTACK_SWEEP, etapa == FINAL ? 0.6F : etapa >= SHIRA ? 1.7F : 1.2F + etapa * 0.15F);
     }
 
     private static void recarregar(EntityPlayer p) {
@@ -188,20 +194,26 @@ public class KusabiCombo {
         if (passou >= DURACAO[etapa] || passou < 0) {
             d.setBoolean("comboAtivo", false);
             d.setLong("comboFim", p.world.getTotalWorldTime());
-            d.setInteger("comboProxima", etapa == MORTAL ? MORTAL + 1 : etapa > MORTAL ? 0 : (etapa + 1) % TOTAL_KUSABI);
+            d.setInteger("comboProxima", etapa == MORTAL ? MORTAL + 1 : etapa == MORTAL + 1 ? 0
+                    : etapa >= SHIRA ? SHIRA + (etapa - SHIRA + 1) % KusabiShirasaya.golpes(p)
+                    : (etapa + 1) % TOTAL_KUSABI);
             if (etapa != MORTAL + 1 && d.getBoolean("comboFila")) comecar(p, d.getInteger("comboProxima"));
         }
+    }
+
+    private static double alcance(int etapa) {
+        return mortal(etapa) ? ALCANCE_MORTAL : etapa >= SHIRA ? 4.8D : ALCANCE;
     }
 
     /** O giro pega em volta; os outros golpes pegam um arco largo na frente. */
     private static boolean atingivel(EntityPlayer p, EntityLivingBase e, int etapa) {
         if (e == p || e instanceof EntityArmorStand || !e.isEntityAlive()
-                || p.getDistance(e) > (etapa >= MORTAL ? ALCANCE_MORTAL : ALCANCE) + e.width / 2 || !p.canEntityBeSeen(e)) return false;
+                || p.getDistance(e) > alcance(etapa) + e.width / 2 || !p.canEntityBeSeen(e)) return false;
         if (e instanceof IEntityOwnable && ((IEntityOwnable) e).getOwner() == p) return false;
         if (etapa == GIRO) return true;
         Vec3d olhar = p.getLookVec();
         Vec3d para = new Vec3d(e.posX - p.posX, 0, e.posZ - p.posZ).normalize();
-        double minimo = etapa == FINAL ? 0.7D : 0.25D;
+        double minimo = etapa == FINAL || etapa == SHIRA + 3 ? 0.7D : 0.25D;
         return para.dotProduct(new Vec3d(olhar.x, 0, olhar.z).normalize()) > minimo;
     }
 
@@ -209,23 +221,23 @@ public class KusabiCombo {
         KusabiMod.faiscas(p, EnumParticleTypes.SWEEP_ATTACK, etapa == GIRO ? 4 : 1);
         boolean acertou = false;
         for (EntityLivingBase e : p.world.getEntitiesWithinAABB(EntityLivingBase.class,
-                p.getEntityBoundingBox().grow(etapa >= MORTAL ? ALCANCE_MORTAL : ALCANCE))) {
+                p.getEntityBoundingBox().grow(alcance(etapa)))) {
             if (atingivel(p, e, etapa)) acertou |= ferir(p, e, etapa);
         }
-        if (etapa >= MORTAL) KusabiMod.som(p, SoundEvents.ENTITY_LIGHTNING_IMPACT, 0.6F);
+        if (mortal(etapa)) KusabiMod.som(p, SoundEvents.ENTITY_LIGHTNING_IMPACT, 0.6F);
         if (!acertou) return;
         p.addExhaustion(0.1F);
         if (etapa == FINAL) {
             KusabiMod.som(p, SoundEvents.ENTITY_PLAYER_ATTACK_CRIT, 0.8F);
             KusabiMod.som(p, SoundEvents.BLOCK_ANVIL_LAND, 0.9F);
         } else {
-            KusabiMod.som(p, SoundEvents.ENTITY_PLAYER_ATTACK_STRONG, 1.0F + etapa * 0.15F);
+            KusabiMod.som(p, SoundEvents.ENTITY_PLAYER_ATTACK_STRONG, etapa >= SHIRA ? 1.5F : 1.0F + etapa * 0.15F);
         }
     }
 
     private static boolean ferir(EntityPlayer p, EntityLivingBase alvo, int etapa) {
         ItemStack espada = p.getHeldItemMainhand();
-        float base = etapa >= MORTAL ? DANO_MORTAL
+        float base = mortal(etapa) ? DANO_MORTAL
                 : (float) p.getEntityAttribute(SharedMonsterAttributes.ATTACK_DAMAGE).getAttributeValue() * DANO[etapa];
         float dano = base + EnchantmentHelper.getModifierForCreature(espada, alvo.getCreatureAttribute());
         alvo.hurtResistantTime = 0; // golpes rapidos do combo tambem contam
@@ -237,7 +249,7 @@ public class KusabiCombo {
         if (fogo > 0) alvo.setFire(fogo * 4);
         p.setLastAttackedEntity(alvo);
         espada.hitEntity(alvo, p);
-        if (etapa == FINAL) {
+        if (etapa == FINAL || etapa >= SHIRA + 2) {
             alvo.knockBack(p, 0.8F, p.posX - alvo.posX, p.posZ - alvo.posZ);
             alvo.velocityChanged = true;
         }

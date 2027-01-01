@@ -68,14 +68,14 @@ public class KusabiLaminaRastro {
     }
 
     private static void rastro(BufferBuilder buf, EntityPlayer p, KusabiAnim.Anim a, float parcial) {
-        boolean mortal = a.etapa >= KusabiCombo.MORTAL;
+        boolean mortal = KusabiCombo.mortal(a.etapa);
         int dur = KusabiCombo.DURACAO[a.etapa];
         float agora = p.ticksExisted + parcial - a.inicio;
         float cauda = mortal ? 8F : 3F;                 // quanto tempo o rastro dura
         float comeco = dur * (mortal ? 0.45F : 0.2F);   // ignora a armada do golpe
         if (agora < comeco || agora > dur + cauda) return;
         float de = mortal ? 0.5F : 0.6F;                // distancia da mao, em blocos
-        float ate = mortal ? 4.2F : 1.6F;               // a lamina mortal alonga o corte
+        float ate = mortal ? 4.2F : a.etapa >= KusabiCombo.SHIRA ? 2.2F : 1.6F;               // a lamina mortal alonga o corte
 
         Vec3d[] dentroAntes = null;
         float alfaAntes = 0F;

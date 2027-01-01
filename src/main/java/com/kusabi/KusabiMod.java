@@ -38,7 +38,7 @@ import net.minecraftforge.fml.relauncher.SideOnly;
 import net.minecraftforge.fml.common.registry.GameRegistry;
 import net.minecraftforge.fml.common.registry.EntityRegistry;
 
-@Mod(modid = KusabiMod.ID, name = "Kusabimaru", version = "1.7")
+@Mod(modid = KusabiMod.ID, name = "Kusabimaru", version = "1.8")
 @Mod.EventBusSubscriber(modid = KusabiMod.ID)
 public class KusabiMod {
     public static final String ID = "kusabi";
@@ -108,9 +108,14 @@ public class KusabiMod {
     // ---------------- Item ----------------
     public static class ItemKusabimaru extends ItemSword {
         ItemKusabimaru() {
+            this("kusabimaru");
+        }
+
+        /** Outras katanas com a mesma defesa e parry usam este construtor. */
+        protected ItemKusabimaru(String nome) {
             super(ToolMaterial.WOOD);
-            setRegistryName(ID, "kusabimaru");
-            setUnlocalizedName("kusabimaru");
+            setRegistryName(ID, nome);
+            setUnlocalizedName(nome);
             setCreativeTab(CreativeTabs.COMBAT);
             addPropertyOverride(new ResourceLocation("blocking"), (stack, world, ent) ->
                     ent != null && ent.isHandActive() && ent.getActiveItemStack() == stack ? 1F : 0F);
@@ -269,7 +274,7 @@ public class KusabiMod {
         if (!(alvo instanceof EntityPlayer) || atacante == null || atacante == alvo
                 || e.getSource().getImmediateSource() == null || e.getSource().isExplosion()) return;
         EntityPlayer p = (EntityPlayer) alvo;
-        if (!p.isHandActive() || p.getActiveItemStack().getItem() != KUSABIMARU) return;
+        if (!p.isHandActive() || !(p.getActiveItemStack().getItem() instanceof ItemKusabimaru)) return;
 
         e.setCanceled(true); // bloqueado: sem perda de vida
 
@@ -283,9 +288,10 @@ public class KusabiMod {
         p.velocityChanged = true;
 
         boolean parry = !p.getEntityData().getBoolean("semParry")
-                && p.getItemInUseMaxCount() <= JANELA_PARRY;
+                && p.getItemInUseMaxCount() <= JANELA_PARRY + KusabiShirasaya.janelaExtra(p);
         if (parry) {
             som(p, SoundEvents.BLOCK_ANVIL_LAND, 1.8F);
+            KusabiShirasaya.aoAparar(p);
             faiscas(p, EnumParticleTypes.CRIT, 25);
             if (atacante instanceof EntityLivingBase) {
                 EntityLivingBase inimigo = (EntityLivingBase) atacante;

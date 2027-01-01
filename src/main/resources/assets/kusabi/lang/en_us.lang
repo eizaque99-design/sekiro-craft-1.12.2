@@ -15,3 +15,7 @@ item.katana_errante.name=Wandering Samurai Katana
 entity.kusabi.samurai_errante.name=Wandering Samurai
 entity.samurai_errante.name=Wandering Samurai
 entity.kusabi.ogro.name=Chained Ogre
+item.shirasaya.name=Shirasaya
+advancement.kusabi.emma=Emma
+advancement.kusabi.emma.desc=A gentle blade with no guard.
+key.kusabi.arvore_shira=Shirasaya Skill Tree

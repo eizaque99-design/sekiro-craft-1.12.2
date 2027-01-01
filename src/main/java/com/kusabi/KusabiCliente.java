@@ -85,6 +85,7 @@ public class KusabiCliente {
             render.addLayer(new KusabiProtheseRender(render));
         }
         KusabiMovimentoCliente.iniciar();
+        KusabiShirasayaCliente.iniciar();
         teclaTravar = new KeyBinding("key.kusabi.travar", Keyboard.KEY_R, "key.categories.kusabi");
         teclaTrocar = new KeyBinding("key.kusabi.trocar", Keyboard.KEY_V, "key.categories.kusabi");
         teclaArvore = new KeyBinding("key.kusabi.arvore", Keyboard.KEY_K, "key.categories.kusabi");

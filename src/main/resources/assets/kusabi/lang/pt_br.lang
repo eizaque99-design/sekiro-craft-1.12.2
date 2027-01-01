@@ -15,3 +15,7 @@ item.katana_errante.name=Katana do Samurai Errante
 entity.kusabi.samurai_errante.name=Samurai Errante
 entity.samurai_errante.name=Samurai Errante
 entity.kusabi.ogro.name=Ogro Acorrentado
+item.shirasaya.name=Shirasaya
+advancement.kusabi.emma=Emma
+advancement.kusabi.emma.desc=Uma lâmina gentil, sem guarda.
+key.kusabi.arvore_shira=Árvore da Shirasaya

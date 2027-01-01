@@ -79,6 +79,30 @@ public class KusabiAnim {
             {0.70F,  55, -30,   80, -20,   20, -35,   0.8F, -1.1F,  1.0F,    0,  30, 0.34F},
             {1.00F,  80, -45,  130, -10,   30, -45,   1.0F, -1.0F,  0.9F,    0,  26, 0.30F},
         },
+        { // Shirasaya 1: saque horizontal, da cintura esquerda para a direita
+            {0.00F, -40, -40, -120, -10,  -30, -50,  -0.6F, -0.3F,  0.3F,    0,  8, 0.08F},
+            {0.30F, -55, -30, -150,   0,  -25, -40,  -0.9F, -0.5F,  0.5F,    0, 14, 0.14F},
+            {0.55F,  30,   0,  -20,   0,  -60, -50,   0.1F, -0.9F,  0.7F,    0, 16, 0.16F},
+            {1.00F, 100,   5,   70,   0, -100, -40,   0.8F, -0.9F,  0.7F,    0, 10, 0.14F},
+        },
+        { // Shirasaya 2: volta em diagonal, de cima para baixo
+            {0.00F, 100,   5,   70,   0, -100, -40,   0.8F, -0.9F,  0.7F,    0, 10, 0.14F},
+            {0.35F,  80,  65,  160,  30, -110, -30,   0.6F, -0.5F,  0.5F,    0, -6, 0.06F},
+            {0.60F,   0,   0,  -30,   0, -120, -40,  -0.3F, -0.8F,  0.7F,    0, 16, 0.15F},
+            {1.00F, -50, -40, -110, -20, -130, -40,  -0.7F, -0.8F,  0.7F,    0, 18, 0.16F},
+        },
+        { // Shirasaya 3: estocada longa
+            {0.00F, -50, -40, -110, -20, -130, -40,  -0.7F, -0.8F,  0.7F,    0, 18, 0.16F},
+            {0.45F,  70, -10,    0,  10,  -10,   0,   0.9F, -0.2F,  0.2F,    0, -4, 0.05F},
+            {0.62F,   5,   5,    0,   5, -150, -20,  -0.5F, -1.2F,  1.0F,    0, 24, 0.28F},
+            {1.00F,   5,   0,    0,   0, -150, -30,  -0.5F, -1.2F,  1.0F,    0, 20, 0.26F},
+        },
+        { // Shirasaya 4 (arvore): corte vertical das duas maos
+            {0.00F,   5,   0,    0,   0, -150, -30,  -0.5F, -1.2F,  1.0F,    0, 20, 0.26F},
+            {0.45F,   0,  80,  180,  15,   25,  75,   0.0F, -0.2F,  0.2F,    0,-16, 0.00F},
+            {0.65F,   0, -25,    0,  30,   30, -25,   0.0F, -1.0F,  0.9F,    0, 28, 0.22F},
+            {1.00F,   0, -50,    0,  10,   30, -50,   0.0F, -1.0F,  0.9F,    0, 30, 0.24F},
+        },
     };
     // Dobras por golpe: cotovelo na armada, cotovelo no corte, joelho direito, joelho esquerdo (rad)
     private static final float[][] JUNTAS = {
@@ -89,8 +113,12 @@ public class KusabiAnim {
         {-1.7F, -0.10F, 1.4F, 1.6F},   // 5: ajoelhado
         {-1.5F, -0.05F, 1.1F, 0.3F},   // Lamina Mortal 1
         {-1.5F, -0.05F, 1.2F, 0.3F},   // Lamina Mortal 2
+        {-1.2F, -0.05F, 0.9F, 0.3F},   // Shirasaya 1
+        {-1.4F, -0.10F, 0.8F, 0.3F},   // Shirasaya 2
+        {-1.8F,  0.00F, 1.2F, 0.2F},   // Shirasaya 3
+        {-1.6F, -0.05F, 1.1F, 0.8F},   // Shirasaya 4
     };
-    private static final float[] SEGURA = {3F, 3F, 2F, 3F, 8F, 6F, 10F}; // ticks parado no fim
+    private static final float[] SEGURA = {3F, 3F, 2F, 3F, 8F, 6F, 10F, 3F, 3F, 5F, 8F}; // ticks parado no fim
     private static final float ENTRADA = 2F;  // ticks para sair da pose anterior
     private static final float SAIDA = 6F;    // ticks para voltar ao normal
 
@@ -128,7 +156,7 @@ public class KusabiAnim {
             nova.origem = a != null && a.peso > 0.5F ? a.atual : null;
             anims.put(id, nova);
             // pequeno avanco no proprio jogador, com colisao normal do jogo
-            if (ent == mc.player && ent.onGround && etapa < KusabiCombo.MORTAL) {
+            if (ent == mc.player && ent.onGround && !KusabiCombo.mortal(etapa)) {
                 float yaw = ent.rotationYaw * 0.017453292F;
                 double forca = etapa == KusabiCombo.FINAL ? 0.60D : 0.38D;
                 ent.motionX -= MathHelper.sin(yaw) * forca;
@@ -153,7 +181,8 @@ public class KusabiAnim {
             return;
         }
         if (p.getHeldItemMainhand().getItem() != KusabiMod.KUSABIMARU
-                && p.getHeldItemMainhand().getItem() != KusabiLamina.LAMINA) return;
+                && p.getHeldItemMainhand().getItem() != KusabiLamina.LAMINA
+                && p.getHeldItemMainhand().getItem() != KusabiShirasaya.SHIRASAYA) return;
         RayTraceResult mira = mc.objectMouseOver;
         int alvo = -1;
         if (mira != null) {
@@ -184,7 +213,7 @@ public class KusabiAnim {
                 ((EntityPlayer) ent).renderYawOffset = ent.rotationYaw; // corpo acompanha o golpe
                 // Lamina Mortal: o avanco vem junto com o corte, depois da armada
                 Anim a = par.getValue();
-                if (ent == mc.player && ent.onGround && a.etapa >= KusabiCombo.MORTAL
+                if (ent == mc.player && ent.onGround && KusabiCombo.mortal(a.etapa)
                         && ent.ticksExisted - a.inicio == KusabiCombo.IMPACTO[a.etapa] - 1) {
                     float yaw = ent.rotationYaw * 0.017453292F;
                     ent.motionX -= MathHelper.sin(yaw) * 0.9D;
@@ -206,7 +235,8 @@ public class KusabiAnim {
         float f = MathHelper.clamp((t - a[0]) / (b[0] - a[0]), 0F, 1F);
         float[] r = new float[a.length - 1];
         // Lamina Mortal: curva continua, sem parar em cada quadro
-        boolean curva = quadros == GOLPES[KusabiCombo.MORTAL] || quadros == GOLPES[KusabiCombo.MORTAL + 1];
+        boolean curva = quadros == GOLPES[KusabiCombo.MORTAL] || quadros == GOLPES[KusabiCombo.MORTAL + 1]
+                || quadros == GOLPES[KusabiCombo.SHIRA] || quadros == GOLPES[KusabiCombo.SHIRA + 1];
         float[] antes = quadros[Math.max(0, i - 2)], depois = quadros[Math.min(quadros.length - 1, i + 1)];
         for (int k = 0; k < r.length; k++) {
             float p1 = a[k + 1], p2 = b[k + 1];
@@ -354,7 +384,7 @@ public class KusabiAnim {
         apontar(m.bipedLeftArm, direcao(p[4], p[5]), direcao(0F, 0F), peso);
 
         // no giro e no final as pernas sempre fazem a base
-        boolean base = a.etapa == KusabiCombo.GIRO || a.etapa >= KusabiCombo.FINAL;
+        boolean base = a.etapa == KusabiCombo.GIRO || a.etapa == KusabiCombo.FINAL || a.etapa >= KusabiCombo.MORTAL;
         float pernas = base ? peso : peso * (1F - Math.min(1F, limbSwingAmount * 2F));
         m.bipedRightLeg.rotateAngleX = mistura(m.bipedRightLeg.rotateAngleX, p[7], pernas);
         m.bipedLeftLeg.rotateAngleX = mistura(m.bipedLeftLeg.rotateAngleX, p[8], pernas);
@@ -377,7 +407,7 @@ public class KusabiAnim {
         j.joelhoD.rotateAngleX = Math.max(0F, passo) * 1.1F * f;
         j.joelhoE.rotateAngleX = Math.max(0F, -passo) * 1.1F * f;
         j.cotoveloD.rotateAngleX = j.cotoveloE.rotateAngleX = -0.12F - 0.25F * f;
-        if (p.isHandActive() && p.getHeldItemMainhand().getItem() == KusabiMod.KUSABIMARU) {
+        if (p.isHandActive() && p.getHeldItemMainhand().getItem() instanceof KusabiMod.ItemKusabimaru) {
             j.cotoveloD.rotateAngleX = -0.55F;
             j.cotoveloE.rotateAngleX = -0.75F;
             j.joelhoD.rotateAngleX += 0.3F;
