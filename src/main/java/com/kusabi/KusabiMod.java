@@ -38,7 +38,7 @@ import net.minecraftforge.fml.relauncher.SideOnly;
 import net.minecraftforge.fml.common.registry.GameRegistry;
 import net.minecraftforge.fml.common.registry.EntityRegistry;
 
-@Mod(modid = KusabiMod.ID, name = "Kusabimaru", version = "1.6")
+@Mod(modid = KusabiMod.ID, name = "Kusabimaru", version = "1.7")
 @Mod.EventBusSubscriber(modid = KusabiMod.ID)
 public class KusabiMod {
     public static final String ID = "kusabi";
@@ -260,13 +260,9 @@ public class KusabiMod {
             return;
         }
         if (alvo instanceof EntitySamuraiErrante && atacante instanceof EntityPlayer
-                && ((EntitySamuraiErrante) alvo).estaBloqueando()
-                && !e.getSource().isExplosion()) {
-            e.setCanceled(true);
-            ((EntitySamuraiErrante) alvo).receberGolpeBloqueado();
-            Postura.somar((EntityPlayer) atacante, 8F);
-            som((EntityLivingBase) alvo, SoundEvents.ITEM_SHIELD_BLOCK, 1.1F);
-            faiscas((EntityLivingBase) alvo, EnumParticleTypes.CRIT, 8);
+                && e.getSource().getImmediateSource() == atacante && !e.getSource().isExplosion()
+                && ((EntitySamuraiErrante) alvo).defender((EntityPlayer) atacante)) {
+            e.setCanceled(true); // bloqueado ou aparado
             return;
         }
 

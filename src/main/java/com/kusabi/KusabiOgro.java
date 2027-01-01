@@ -166,8 +166,8 @@ public class KusabiOgro extends EntityMob {
             golpePesado = false;
         }
         // o cenario sofre junto: cratera na frente ou em volta dos pes
-        if (tipo == ESMAGAR) destruir(posX + fx * 3.6D, posZ + fz * 3.6D, 3.2D, 2);
-        else destruir(posX, posZ, 2.8D, 1);
+        if (tipo == ESMAGAR) destruir(posX + fx * 3.6D, posZ + fz * 3.6D, 4.8D, 4);
+        else destruir(posX, posZ, 4.0D, 2);
         if (tipo == VARRER && world instanceof WorldServer) {
             ((WorldServer) world).spawnParticle(EnumParticleTypes.BLOCK_DUST, posX, posY + 0.2D, posZ,
                     60, 1.8D, 0.1D, 1.8D, 0.15D,
@@ -191,19 +191,25 @@ public class KusabiOgro extends EntityMob {
                 || !net.minecraftforge.event.ForgeEventFactory.getMobGriefingEvent(world, this)) return;
         int chao = net.minecraft.util.math.MathHelper.floor(posY + 0.1D);
         int pedacos = 0;
-        for (BlockPos p : BlockPos.getAllInBox(new BlockPos(cx - raio, chao - 1, cz - raio),
+        if (world instanceof WorldServer) {
+            ((WorldServer) world).spawnParticle(EnumParticleTypes.EXPLOSION_LARGE, cx, posY + 0.5D, cz,
+                    5, raio * 0.4D, 0.3D, raio * 0.4D, 0D);
+        }
+        for (BlockPos p : BlockPos.getAllInBox(new BlockPos(cx - raio, chao - 2, cz - raio),
                 new BlockPos(cx + raio, chao + altura, cz + raio))) {
             double dx = p.getX() + 0.5D - cx, dz = p.getZ() + 0.5D - cz;
             double dist = Math.sqrt(dx * dx + dz * dz);
             if (dist > raio) continue;
             // o piso so lasca em parte, mais no centro
-            if (p.getY() < chao && rand.nextFloat() > 0.55F * (1D - dist / raio)) continue;
+            if (p.getY() == chao - 1 && rand.nextFloat() > 0.9F * (1D - dist / raio)) continue;
+            // cratera mais funda bem no centro
+            if (p.getY() == chao - 2 && (dist > raio * 0.4D || rand.nextBoolean())) continue;
             net.minecraft.block.state.IBlockState estado = world.getBlockState(p);
             net.minecraft.block.Block bloco = estado.getBlock();
             float dureza = estado.getBlockHardness(world, p);
             if (bloco.isAir(estado, world, p) || estado.getMaterial().isLiquid()
                     || dureza < 0F || dureza > 10F || bloco.hasTileEntity(estado)) continue;
-            if (pedacos < 12 && estado.isFullCube() && rand.nextInt(3) == 0) {
+            if (pedacos < 20 && estado.isFullCube() && rand.nextInt(3) == 0) {
                 world.setBlockToAir(p);
                 net.minecraft.entity.item.EntityFallingBlock voa = new net.minecraft.entity.item.EntityFallingBlock(
                         world, p.getX() + 0.5D, p.getY() + 0.2D, p.getZ() + 0.5D, estado);
@@ -214,7 +220,7 @@ public class KusabiOgro extends EntityMob {
                 voa.motionY = 0.35D + rand.nextDouble() * 0.3D;
                 world.spawnEntity(voa);
                 pedacos++;
-            } else if (rand.nextInt(5) == 0) {
+            } else if (rand.nextInt(12) == 0) { // poucos com efeito, para nao travar
                 world.destroyBlock(p, false); // com som e particulas
             } else {
                 world.setBlockToAir(p);

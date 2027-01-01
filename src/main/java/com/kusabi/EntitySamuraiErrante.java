@@ -158,6 +158,49 @@ public class EntitySamuraiErrante extends EntityMob {
         if (KusabiMod.Postura.quebrada(this)) encerrarBloqueio();
     }
 
+    /**
+     * Reacao a um golpe corpo a corpo: pode aparar (devolve postura e contra-ataca),
+     * bloquear ou levar o golpe. A Lamina Mortal nao pode ser defendida.
+     */
+    public boolean defender(EntityPlayer jogador) {
+        if (KusabiMod.Postura.quebrada(this)
+                || jogador.getHeldItemMainhand().getItem() == KusabiLamina.LAMINA
+                || (corte() != 0 && tempoCorte >= IMPACTO_CORTE - 4)) return false; // ja comprometido
+
+        // so defende o que vem pela frente
+        double dx = jogador.posX - posX, dz = jogador.posZ - posZ;
+        double dist = Math.max(0.001D, Math.sqrt(dx * dx + dz * dz));
+        float rad = rotationYawHead * 0.017453292F;
+        if ((-Math.sin(rad) * dx + Math.cos(rad) * dz) / dist < 0.2D) return false;
+
+        float sorte = rand.nextFloat();
+        boolean jaDefendendo = estaBloqueando();
+        boolean aparou = sorte < (jaDefendendo ? 0.35F : 0.25F);
+        if (!aparou && !jaDefendendo && sorte > 0.70F) return false; // guarda aberta
+
+        dataManager.set(CORTE, 0);
+        if (!jaDefendendo) iniciarBloqueio();
+        faceEntity(jogador, 60F, 30F);
+        ultimoDanoPostura = world.getTotalWorldTime();
+        if (aparou) {
+            KusabiMod.som(this, net.minecraft.init.SoundEvents.BLOCK_ANVIL_LAND, 1.8F);
+            KusabiMod.faiscas(this, net.minecraft.util.EnumParticleTypes.CRIT, 25);
+            KusabiMod.Postura.somar(jogador, 45F);
+            KusabiMod.aviso(jogador, "O samurai aparou seu golpe!");
+            jogador.knockBack(this, 0.5F, posX - jogador.posX, posZ - jogador.posZ);
+            jogador.velocityChanged = true;
+            // abre o contra-ataque logo em seguida
+            ticksBloqueando = 5;
+            descansoCorte = 0;
+        } else {
+            KusabiMod.som(this, net.minecraft.init.SoundEvents.ITEM_SHIELD_BLOCK, 1.1F);
+            KusabiMod.faiscas(this, net.minecraft.util.EnumParticleTypes.CRIT, 8);
+            KusabiMod.Postura.somar(jogador, 8F);
+            receberGolpeBloqueado();
+        }
+        return true;
+    }
+
     public void registrarDanoPostura(float valor) {
         if (world.isRemote) return;
         ultimoDanoPostura = world.getTotalWorldTime();
