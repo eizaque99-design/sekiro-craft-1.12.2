@@ -26,8 +26,8 @@ import net.minecraftforge.fml.common.network.simpleimpl.MessageContext;
 public class KusabiCombo {
     // Uma posicao por golpe (20 ticks = 1 segundo)
     // 1 diagonal desce | 2 diagonal sobe | 3 giro | 4 corte para tras | 5 vertical
-    static final int[] DURACAO = {8, 8, 11, 8, 16, 16, 20, 11, 12, 11, 18};
-    static final int[] IMPACTO = {4, 4, 6, 4, 9, 9, 11, 6, 7, 6, 11};
+    static final int[] DURACAO = {8, 8, 11, 8, 16, 16, 20, 11, 12, 11, 18, 36};
+    static final int[] IMPACTO = {4, 4, 6, 4, 9, 9, 11, 6, 7, 6, 11, 24};
     static final float[] DANO = {1.0F, 1.1F, 1.3F, 1.2F, 2.0F, 1F, 1F, 1.1F, 1.2F, 1.8F, 2.4F};
     static final float[] POSTURA = {8F, 10F, 14F, 12F, 30F, 60F, 60F, 9F, 9F, 20F, 28F};
     static final int JANELA_COMBO = 14;   // tempo para continuar depois do golpe
@@ -116,6 +116,7 @@ public class KusabiCombo {
     }
 
     static void clicar(EntityPlayerMP p, int alvo) {
+        if (KusabiTrovao.segundoClique(p)) return; // trovao preparado tem prioridade
         boolean mortal = p.getHeldItemMainhand().getItem() == KusabiLamina.LAMINA;
         int base = p.getHeldItemMainhand().getItem() == KusabiShirasaya.SHIRASAYA ? SHIRA : 0;
         if (!podeAtacar(p, mortal ? MORTAL : base)) return;

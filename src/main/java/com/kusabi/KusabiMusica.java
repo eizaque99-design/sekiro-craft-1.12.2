@@ -29,6 +29,7 @@ public class KusabiMusica {
     @Mod.EventBusSubscriber(value = Side.CLIENT, modid = KusabiMod.ID)
     public static class Cliente {
         private static Faixa faixa;
+        private static ISound ambiente; // ultima musica normal que comecou
 
         @SubscribeEvent
         public static void tick(TickEvent.ClientTickEvent e) {
@@ -40,7 +41,7 @@ public class KusabiMusica {
             }
             boolean lutando = KusabiTomoeCliente.emBatalha();
             if (lutando && (faixa == null || faixa.isDonePlaying())) {
-                mc.getSoundHandler().stop("", SoundCategory.MUSIC); // cala a musica ambiente
+                if (ambiente != null) mc.getSoundHandler().stopSound(ambiente); // cala a musica ambiente
                 faixa = new Faixa();
                 mc.getSoundHandler().playSound(faixa);
             }
@@ -50,10 +51,9 @@ public class KusabiMusica {
         /** Enquanto a batalha toca, a musica normal nao recomeca por cima. */
         @SubscribeEvent
         public static void semMusicaAmbiente(PlaySoundEvent e) {
-            if (faixa != null && !faixa.isDonePlaying() && e.getSound() != null
-                    && e.getSound().getCategory() == SoundCategory.MUSIC) {
-                e.setResultSound(null);
-            }
+            if (e.getSound() == null || e.getSound().getCategory() != SoundCategory.MUSIC) return;
+            if (faixa != null && !faixa.isDonePlaying()) e.setResultSound(null);
+            else ambiente = e.getSound();
         }
     }
 

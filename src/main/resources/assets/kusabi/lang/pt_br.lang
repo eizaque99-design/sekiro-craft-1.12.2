@@ -22,3 +22,5 @@ key.kusabi.arvore_shira=Árvore da Shirasaya
 death.attack.kusabiArremesso=%1$s foi arremessado pelo Ogro
 entity.kusabi.tomoe.name=Tomoe
 death.attack.kusabiOnda=%1$s foi cortado ao meio pela tempestade
+item.encanto_tomoe.name=Encanto de Tomoe
+death.attack.kusabiTrovao=%1$s foi atingido pelo Trovão de Tomoe de %2$s

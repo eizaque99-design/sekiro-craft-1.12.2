@@ -22,3 +22,5 @@ key.kusabi.arvore_shira=Shirasaya Skill Tree
 death.attack.kusabiArremesso=%1$s was thrown by the Ogre
 entity.kusabi.tomoe.name=Tomoe
 death.attack.kusabiOnda=%1$s was split by the storm
+item.encanto_tomoe.name=Tomoe Charm
+death.attack.kusabiTrovao=%1$s was struck by %2$s’s Tomoe Thunder

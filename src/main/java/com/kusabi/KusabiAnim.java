@@ -103,6 +103,14 @@ public class KusabiAnim {
             {0.65F,   0, -25,    0,  30, -140, -30,   0.0F, -1.0F,  0.9F,     0, 28, 0.22F},
             {1.00F,   0, -50,    0,  10, -140, -40,   0.0F, -1.0F,  0.9F,     0, 30, 0.24F},
         },
+        { // Trovao de Tomoe: salta, ergue com as duas maos, recebe o raio e corta na horizontal
+            {0.00F,  85, -55,    0, -35, -140, -45,   0.0F,  0.0F,  0.0F,    0,  0, 0.00F},
+            {0.22F,   0,  75,    0,  80,   18,  72,   0.0F, -0.9F,  0.3F,    0,-10, 0.00F},
+            {0.56F,   0,  85,  180,  85,   18,  80,   0.0F, -0.9F,  0.3F,    0,-16, 0.00F},
+            {0.64F, 115,   5,  150,   0,   70,   0,   0.8F, -0.6F,  0.5F,    0,  6, 0.05F},
+            {0.72F, -60,   0, -130,   0,  -60,  -5,  -0.8F, -0.8F,  0.7F,    0, 18, 0.18F},
+            {1.00F, -75, -10, -150, -10,  -75, -15,  -0.9F, -0.8F,  0.7F,    0, 16, 0.18F},
+        },
     };
     // Dobras por golpe: cotovelo na armada, cotovelo no corte, joelho direito, joelho esquerdo (rad)
     private static final float[][] JUNTAS = {
@@ -117,8 +125,9 @@ public class KusabiAnim {
         {-1.4F, -0.10F, 0.8F, 0.3F},   // Shirasaya 2
         {-1.8F,  0.00F, 1.2F, 0.2F},   // Shirasaya 3
         {-1.6F, -0.05F, 1.1F, 0.8F},   // Shirasaya 4
+        {-0.4F, -0.05F, 1.3F, 0.9F},   // Trovao
     };
-    private static final float[] SEGURA = {3F, 3F, 2F, 3F, 8F, 6F, 10F, 3F, 3F, 5F, 8F}; // ticks parado no fim
+    private static final float[] SEGURA = {3F, 3F, 2F, 3F, 8F, 6F, 10F, 3F, 3F, 5F, 8F, 6F}; // ticks parado no fim
     private static final float ENTRADA = 2F;  // ticks para sair da pose anterior
     private static final float SAIDA = 6F;    // ticks para voltar ao normal
 
@@ -156,7 +165,7 @@ public class KusabiAnim {
             nova.origem = a != null && a.peso > 0.5F ? a.atual : null;
             anims.put(id, nova);
             // pequeno avanco no proprio jogador, com colisao normal do jogo
-            if (ent == mc.player && ent.onGround && !KusabiCombo.mortal(etapa)) {
+            if (ent == mc.player && ent.onGround && !KusabiCombo.mortal(etapa) && etapa != KusabiTrovao.ETAPA) {
                 float yaw = ent.rotationYaw * 0.017453292F;
                 double forca = etapa == KusabiCombo.FINAL ? 0.60D : 0.38D;
                 ent.motionX -= MathHelper.sin(yaw) * forca;
@@ -177,7 +186,11 @@ public class KusabiAnim {
         if (p.isHandActive() && p.getActiveItemStack().getItem() == KusabiMod.KUSABIMARU
                 && p.getHeldItemMainhand().getItem() == KusabiMod.KUSABIMARU) {
             e.setCanceled(true);
-            KusabiExtras.rede.sendToServer(new KusabiHabilidades.Acao(3));
+            if (p.getHeldItemMainhand().getItem() == KusabiShirasaya.SHIRASAYA) {
+                KusabiExtras.rede.sendToServer(new KusabiTrovao.Pedido());
+            } else {
+                KusabiExtras.rede.sendToServer(new KusabiHabilidades.Acao(3));
+            }
             return;
         }
         if (p.getHeldItemMainhand().getItem() != KusabiMod.KUSABIMARU

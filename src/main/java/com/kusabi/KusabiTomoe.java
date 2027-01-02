@@ -530,6 +530,22 @@ public class KusabiTomoe extends EntityMob {
         }
     }
 
+    /** Acerta os jogadores no alcance; frente = -1 acerta em volta. */
+    private void corte(double alcance, float forca, double frente) {
+        playSound(SoundEvents.ENTITY_PLAYER_ATTACK_SWEEP, 1.2F, 1.4F);
+        particulas(EnumParticleTypes.SWEEP_ATTACK, 2, 0.8D);
+        double fx = -Math.sin(Math.toRadians(rotationYaw)), fz = Math.cos(Math.toRadians(rotationYaw));
+        for (EntityPlayer p : world.playerEntities) {
+            double dx = p.posX - posX, dz = p.posZ - posZ, d = Math.sqrt(dx * dx + dz * dz);
+            if (!p.isEntityAlive() || d > alcance || Math.abs(p.posY - posY) > 2.5D
+                    || d > 0.5D && (dx * fx + dz * fz) / d < frente) continue;
+            // dano de mob: pode ser defendido e aparado
+            if (p.attackEntityFrom(DamageSource.causeMobDamage(this), 5F * forca)) {
+                particulas(EnumParticleTypes.CRIT_MAGIC, 10, 0.6D);
+            }
+        }
+    }
+
     @Override
     public boolean attackEntityAsMob(Entity alvo) { return false; }
 
@@ -538,6 +554,15 @@ public class KusabiTomoe extends EntityMob {
         super.onDeath(causa);
         if (!world.isRemote) {
             relampago(posX, posY, posZ);
+            if (fase() == 2) { // um encanto para cada jogador que estava na luta
+                int quantos = 0;
+                for (EntityPlayer p : world.playerEntities) {
+                    if (getDistance(p) < 48F) quantos++;
+                }
+                for (int i = 0; i < Math.max(1, quantos); i++) {
+                    entityDropItem(new ItemStack(KusabiTrovao.ENCANTO), 0.5F);
+                }
+            }
             world.getWorldInfo().setRaining(false);
             world.getWorldInfo().setThundering(false);
         }

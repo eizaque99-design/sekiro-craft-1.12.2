@@ -37,6 +37,7 @@ public class KusabiExtras {
         rede.registerMessage(KusabiCombo.ReceberGolpe.class, KusabiCombo.Golpe.class, 2, Side.CLIENT);
         rede.registerMessage(KusabiShirasaya.ReceberPedido.class, KusabiShirasaya.Pedido.class, 7, Side.SERVER);
         rede.registerMessage(KusabiShirasaya.ReceberArvore.class, KusabiShirasaya.Arvore.class, 8, Side.CLIENT);
+        rede.registerMessage(KusabiTrovao.Receber.class, KusabiTrovao.Pedido.class, 9, Side.SERVER);
         rede.registerMessage(KusabiMovimento.ReceberPedido.class, KusabiMovimento.Pedido.class, 3, Side.SERVER);
         rede.registerMessage(KusabiMovimento.ReceberAviso.class, KusabiMovimento.Aviso.class, 4, Side.CLIENT);
         rede.registerMessage(ReceberBraco.class, BracoEstado.class, 5, Side.CLIENT);
