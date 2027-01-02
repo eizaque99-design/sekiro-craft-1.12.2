@@ -25,6 +25,8 @@ import net.minecraftforge.fml.relauncher.Side;
 public class KusabiTomoeCliente {
     private static final ResourceLocation TEXTURA =
             new ResourceLocation(KusabiMod.ID, "textures/entity/tomoe.png");
+    private static final ResourceLocation TEXTURA_IMPERATRIZ =
+            new ResourceLocation(KusabiMod.ID, "textures/entity/tomoe_imperatriz.png");
     private static KusabiTomoe perto;
     private static float azul; // 0 a 1
 
@@ -65,7 +67,8 @@ public class KusabiTomoeCliente {
         }
         if (perto != null) {
             int meio = largura / 2, x = meio - 100;
-            Minecraft.getMinecraft().fontRenderer.drawStringWithShadow("Tomoe, Matriarca da Tempestade",
+            Minecraft.getMinecraft().fontRenderer.drawStringWithShadow(
+                    perto.fase() == 2 ? "Tomoe, Imperatriz da Tempestade" : "Tomoe, Matriarca da Tempestade",
                     x, 14, 0xFFE8E0D0);
             float vida = MathHelper.clamp(perto.getHealth() / perto.getMaxHealth(), 0F, 1F);
             Gui.drawRect(x - 1, 24, x + 201, 31, 0xFF000000);
@@ -88,7 +91,7 @@ public class KusabiTomoeCliente {
 
         @Override
         protected ResourceLocation getEntityTexture(KusabiTomoe e) {
-            return TEXTURA;
+            return e.fase() == 2 ? TEXTURA_IMPERATRIZ : TEXTURA;
         }
     }
 
@@ -210,6 +213,20 @@ public class KusabiTomoeCliente {
                 pose(bipedLeftArm, mistura(-0.2F, -1.5F, desce), 0.3F, -0.6F, p);
                 inclina = mistura(-12F, 20F, desce) * p;
                 bipedHead.rotateAngleX -= 0.4F * sobe * (1F - desce);
+            } else if (t.ataque() == KusabiTomoe.ONDA) {
+                // as duas laminas bem altas, depois um unico corte ate o chao
+                float sobe = rampa(k, 0F, 17F), desce = rampa(k, 20F, 23F), p = sobe * (1F - rampa(k, 31F, 40F));
+                pose(bipedRightArm, mistura(-3.1F, -0.35F, desce), -0.25F, 0F, p);
+                pose(bipedLeftArm, mistura(-3.1F, -0.35F, desce), 0.25F, 0F, p);
+                inclina = mistura(-18F, 38F, desce) * p;
+                bipedRightLeg.rotateAngleX = -0.8F * p;
+                bipedLeftLeg.rotateAngleX = 0.7F * p;
+            } else if (t.ataque() == KusabiTomoe.KIRIN) {
+                float sobe = rampa(k, 0F, 4F), desce = rampa(k, 9F, 12F), p = sobe * (1F - rampa(k, 20F, 30F));
+                pose(bipedRightArm, mistura(-3.14F, -1.4F, desce), 0F, 0.05F, p);
+                pose(bipedLeftArm, 0.3F, 0F, -0.9F, p);
+                inclina = mistura(-10F, 16F, desce) * p;
+                bipedHead.rotateAngleX -= 0.5F * p * (1F - desce);
             } else if (t.ataque() == KusabiTomoe.ESQUIVA) {
                 float p = MathHelper.sin((float) Math.PI * MathHelper.clamp(k / 10F, 0F, 1F));
                 inclina = -20F * p;

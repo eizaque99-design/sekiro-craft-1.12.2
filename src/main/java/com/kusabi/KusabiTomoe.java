@@ -33,8 +33,8 @@ import net.minecraftforge.fml.common.registry.EntityEntryBuilder;
 
 /** Tomoe, Matriarca da Tempestade: duelista lendaria com laminas eletrificadas. */
 public class KusabiTomoe extends EntityMob {
-    static final int NADA = 0, DANCA = 1, GIRO = 2, INVESTIDA = 3, RAIO = 4, ESQUIVA = 5;
-    static final int[] DURACAO = {0, 36, 26, 30, 46, 10};
+    static final int NADA = 0, DANCA = 1, GIRO = 2, INVESTIDA = 3, RAIO = 4, ESQUIVA = 5, ONDA = 6, KIRIN = 7;
+    static final int[] DURACAO = {0, 36, 26, 30, 46, 10, 40, 30};
     static final int ENTRADA = 120, DESCIDA = 60;
     static final float POSTURA_MAXIMA = 220F;
 
@@ -47,7 +47,14 @@ public class KusabiTomoe extends EntityMob {
     private static final DataParameter<Boolean> DEFENDENDO =
             EntityDataManager.createKey(KusabiTomoe.class, DataSerializers.BOOLEAN);
 
-    private int tempo, descanso, defesa;
+    private static final DataParameter<Integer> FASE =
+            EntityDataManager.createKey(KusabiTomoe.class, DataSerializers.VARINT);
+
+    private int tempo, descanso, defesa, esperaKirin, esperaOnda;
+    // onda de corte em voo
+    private int ondaPassos;
+    private double ondaX, ondaY, ondaZ, ondaDx, ondaDz;
+    private final java.util.Set<EntityPlayer> ondaAtingidos = new java.util.HashSet<>();
     private long ultimoContato;
     private double raioX, raioY, raioZ;
     int ataqueCliente; // ticks do movimento atual, para a animacao
@@ -93,17 +100,7 @@ public class KusabiTomoe extends EntityMob {
         w.getWorldInfo().setThunderTime(12000);
         w.getWorldInfo().setRaining(true);
         w.getWorldInfo().setThundering(true);
-        for (EntityPlayer p : w.playerEntities) {
-            if (p instanceof EntityPlayerMP && p.getDistanceSq(x, y, z) < 64D * 64D) {
-                EntityPlayerMP mp = (EntityPlayerMP) p;
-                TextComponentString nome = new TextComponentString("Tomoe");
-                nome.getStyle().setColor(TextFormatting.AQUA);
-                mp.connection.sendPacket(new SPacketTitle(15, 80, 25));
-                mp.connection.sendPacket(new SPacketTitle(SPacketTitle.Type.SUBTITLE,
-                        new TextComponentString("O RENASCER DA MATRIARCA DA TEMPESTADE")));
-                mp.connection.sendPacket(new SPacketTitle(SPacketTitle.Type.TITLE, nome));
-            }
-        }
+        anunciar(w, x, y, z, "Tomoe", "O RENASCER DA MATRIARCA DA TEMPESTADE", TextFormatting.AQUA, 15, 80, 25);
     }
 
     @Override
@@ -113,9 +110,62 @@ public class KusabiTomoe extends EntityMob {
         dataManager.register(ENTRANDO, 0);
         dataManager.register(POSTURA, 0F);
         dataManager.register(DEFENDENDO, false);
+        dataManager.register(FASE, 1);
     }
 
     int ataque() { return dataManager.get(ATAQUE); }
+
+    int fase() { return dataManager.get(FASE); }
+
+    @Override
+    public void writeEntityToNBT(net.minecraft.nbt.NBTTagCompound nbt) {
+        super.writeEntityToNBT(nbt);
+        nbt.setInteger("faseTomoe", fase());
+    }
+
+    @Override
+    public void readEntityFromNBT(net.minecraft.nbt.NBTTagCompound nbt) {
+        super.readEntityFromNBT(nbt);
+        dataManager.set(FASE, Math.max(1, nbt.getInteger("faseTomoe")));
+        setNoGravity(false); // caso o mundo tenha sido salvo durante a entrada
+    }
+
+    /** No fim da primeira fase ela nao morre: renasce como Imperatriz. */
+    @Override
+    protected void damageEntity(DamageSource fonte, float dano) {
+        super.damageEntity(fonte, dano);
+        if (!world.isRemote && fase() == 1 && getHealth() <= 0F && fonte != DamageSource.OUT_OF_WORLD) {
+            segundaFase();
+        }
+    }
+
+    private void segundaFase() {
+        dataManager.set(FASE, 2);
+        getEntityAttribute(SharedMonsterAttributes.MAX_HEALTH).setBaseValue(380D);
+        setHealth(getMaxHealth());
+        getEntityData().setFloat("postura", 0F);
+        comecar(NADA);
+        dataManager.set(ENTRANDO, 100);
+        setNoGravity(true);
+        motionX = motionZ = 0D;
+        ondaPassos = 0;
+        relampago(posX, posY, posZ);
+        anunciar(world, posX, posY, posZ, "Tomoe", "A IMPERATRIZ DA TEMPESTADE DESPERTA", TextFormatting.WHITE, 10, 60, 20);
+    }
+
+    private static void anunciar(World w, double x, double y, double z, String titulo, String abaixo,
+                                 TextFormatting cor, int entra, int fica, int sai) {
+        for (EntityPlayer p : w.playerEntities) {
+            if (p instanceof EntityPlayerMP && p.getDistanceSq(x, y, z) < 64D * 64D) {
+                EntityPlayerMP mp = (EntityPlayerMP) p;
+                TextComponentString nome = new TextComponentString(titulo);
+                nome.getStyle().setColor(cor).setBold(true);
+                mp.connection.sendPacket(new SPacketTitle(entra, fica, sai));
+                mp.connection.sendPacket(new SPacketTitle(SPacketTitle.Type.SUBTITLE, new TextComponentString(abaixo)));
+                mp.connection.sendPacket(new SPacketTitle(SPacketTitle.Type.TITLE, nome));
+            }
+        }
+    }
 
     int entrando() { return dataManager.get(ENTRANDO); }
 
@@ -233,6 +283,9 @@ public class KusabiTomoe extends EntityMob {
             return;
         }
         if (descanso > 0) descanso--;
+        if (esperaKirin > 0) esperaKirin--;
+        if (esperaOnda > 0) esperaOnda--;
+        avancarOnda();
         if (defesa > 0 && --defesa == 0) dataManager.set(DEFENDENDO, false);
         float postura = KusabiMod.Postura.get(this);
         if (postura > 0F && !KusabiMod.Postura.quebrada(this)
@@ -258,7 +311,8 @@ public class KusabiTomoe extends EntityMob {
         dataManager.set(ENTRANDO, resta);
         motionX = motionZ = 0D;
         if (resta > DESCIDA) {
-            motionY = Math.sin(ticksExisted * 0.12D) * 0.01D; // flutua
+            // na troca de fase ela primeiro sobe, depois flutua
+            motionY = fase() == 2 && resta > 80 ? 0.22D : Math.sin(ticksExisted * 0.12D) * 0.01D;
             if (resta % 14 == 0) {
                 relampago(posX + rand.nextInt(21) - 10, world.getHeight(getPosition()).getY(),
                         posZ + rand.nextInt(21) - 10);
@@ -273,20 +327,28 @@ public class KusabiTomoe extends EntityMob {
 
     private void escolher(EntityLivingBase alvo) {
         double dist = getDistance(alvo);
-        boolean furia = getHealth() < getMaxHealth() / 2F;
+        boolean furia = fase() == 2 || getHealth() < getMaxHealth() / 2F;
         getLookHelper().setLookPositionWithEntity(alvo, 30F, 30F);
         if (descanso > 0) {
             // entre os golpes ela circula o alvo, como numa danca
-            if (dist < 6D) {
+            boolean imperatriz = fase() == 2;
+            if (dist < (imperatriz ? 10D : 6D)) {
                 faceEntity(alvo, 30F, 30F);
-                getMoveHelper().strafe(dist < 3D ? -0.4F : 0F, (ticksExisted / 30) % 2 == 0 ? 0.5F : -0.5F);
+                // a Imperatriz recua e mantem distancia
+                getMoveHelper().strafe(dist < (imperatriz ? 8D : 3D) ? (imperatriz ? -0.8F : -0.4F) : 0F, (ticksExisted / 30) % 2 == 0 ? 0.5F : -0.5F);
             } else {
                 getNavigator().tryMoveToEntityLiving(alvo, 1D);
             }
             return;
         }
         int sorte = rand.nextInt(100);
-        if (sorte < (furia ? 25 : 12) && dist < 20D) {
+        if (fase() == 2 && esperaKirin == 0 && dist < 28D && sorte < 30) {
+            esperaKirin = 160;
+            comecar(KIRIN);
+        } else if (fase() == 2 && esperaOnda == 0 && dist > 3D && dist < 22D && sorte < 65) {
+            esperaOnda = 100;
+            comecar(ONDA);
+        } else if (sorte < (fase() == 2 ? 80 : furia ? 25 : 12) && dist < 24D) {
             raioX = alvo.posX;
             raioY = alvo.posY;
             raioZ = alvo.posZ;
@@ -343,12 +405,91 @@ public class KusabiTomoe extends EntityMob {
                     }
                 }
                 break;
+            case ONDA: // ergue as laminas e solta o corte vertical
+                if (tempo < 20) particulas(EnumParticleTypes.END_ROD, 4, 0.5D);
+                if (tempo == 22) soltarOnda();
+                break;
+            case KIRIN: // o nome e o unico aviso: o raio cai logo em seguida
+                if (tempo == 2) {
+                    anunciar(world, posX, posY, posZ, "KIRIN!", "", TextFormatting.YELLOW, 0, 18, 6);
+                    playSound(SoundEvents.ENTITY_ENDERDRAGON_GROWL, 5F, 1.4F);
+                }
+                if (alvo != null && tempo <= 7) {
+                    raioX = alvo.posX;
+                    raioY = alvo.posY;
+                    raioZ = alvo.posZ;
+                }
+                if (tempo == 11) {
+                    for (int i = 0; i < 4; i++) relampago(raioX, raioY, raioZ);
+                    ((WorldServer) world).spawnParticle(EnumParticleTypes.EXPLOSION_HUGE,
+                            raioX, raioY + 0.5D, raioZ, 1, 0D, 0D, 0D, 0D);
+                    for (EntityPlayer p : world.playerEntities) {
+                        if (p.getDistanceSq(raioX, raioY, raioZ) < 7D) {
+                            p.attackEntityFrom(DamageSource.LIGHTNING_BOLT, 14F);
+                        }
+                    }
+                }
+                break;
             default:
                 break;
         }
         if (tempo >= DURACAO[a]) {
             comecar(NADA);
-            descanso = a == ESQUIVA ? 0 : getHealth() < getMaxHealth() / 2F ? 10 : 22;
+            descanso = a == ESQUIVA ? 0 : fase() == 2 ? 8 : getHealth() < getMaxHealth() / 2F ? 10 : 22;
+            // na segunda fase ela salta para longe depois de atacar de perto
+            if (fase() == 2 && a != ESQUIVA && alvo != null && getDistance(alvo) < 7F && rand.nextInt(3) > 0) {
+                esquivar(alvo);
+            }
+        }
+    }
+
+    private void soltarOnda() {
+        double rad = Math.toRadians(rotationYaw);
+        ondaDx = -Math.sin(rad);
+        ondaDz = Math.cos(rad);
+        ondaX = posX + ondaDx;
+        ondaY = Math.floor(posY + 0.1D);
+        ondaZ = posZ + ondaDz;
+        ondaPassos = 24;
+        ondaAtingidos.clear();
+        playSound(SoundEvents.ENTITY_LIGHTNING_IMPACT, 3F, 0.5F);
+        playSound(SoundEvents.ENTITY_GENERIC_EXPLODE, 2F, 1.3F);
+    }
+
+    /** Meia-lua de raio que corre pelo chao cortando o que encontra. */
+    private void avancarOnda() {
+        if (ondaPassos <= 0) return;
+        ondaPassos--;
+        ondaX += ondaDx;
+        ondaZ += ondaDz;
+        WorldServer ws = (WorldServer) world;
+        for (double h = 0D; h <= 6D; h += 0.4D) {
+            double curva = Math.sin(Math.PI * h / 6D) * 1.4D;
+            ws.spawnParticle(EnumParticleTypes.END_ROD, ondaX + ondaDx * curva, ondaY + h,
+                    ondaZ + ondaDz * curva, 2, 0.1D, 0.1D, 0.1D, 0D);
+        }
+        ws.spawnParticle(EnumParticleTypes.EXPLOSION_LARGE, ondaX, ondaY + 0.5D, ondaZ, 1, 0D, 0D, 0D, 0D);
+        for (EntityPlayer p : world.playerEntities) {
+            double dx = p.posX - ondaX, dz = p.posZ - ondaZ;
+            if (dx * dx + dz * dz < 3.2D && p.posY > ondaY - 2D && p.posY < ondaY + 6D
+                    && !ondaAtingidos.contains(p)) {
+                ondaAtingidos.add(p);
+                p.attackEntityFrom(new DamageSource("kusabiOnda"), 16F); // nao da para bloquear
+            }
+        }
+        if (!KusabiConfig.ogroDestroi
+                || !net.minecraftforge.event.ForgeEventFactory.getMobGriefingEvent(world, this)) return;
+        for (int lado = -1; lado <= 1; lado++) {
+            for (int y = lado == 0 ? -1 : 0; y <= (lado == 0 ? 6 : 3); y++) {
+                net.minecraft.util.math.BlockPos pos = new net.minecraft.util.math.BlockPos(
+                        ondaX - ondaDz * lado, ondaY + y, ondaZ + ondaDx * lado);
+                if (!world.isBlockLoaded(pos)) continue;
+                net.minecraft.block.state.IBlockState estado = world.getBlockState(pos);
+                float dureza = estado.getBlockHardness(world, pos);
+                if (world.isAirBlock(pos) || estado.getMaterial().isLiquid() || dureza < 0F || dureza > 10F
+                        || estado.getBlock().hasTileEntity(estado)) continue;
+                world.setBlockToAir(pos);
+            }
         }
     }
 
