@@ -122,7 +122,7 @@ public class KusabiTrovao {
     // ---------------- Logica ----------------
     private static final class Estado {
         long preparado = -1000, inicio = -1, recargaAte, semQuedaAte;
-        double dx, dz, x, y, z;
+        double dx, dz, x, y, z, chao; // chao = altura de onde saltou
         int passos;
         final Set<Integer> atingidos = new HashSet<>();
     }
@@ -168,6 +168,7 @@ public class KusabiTrovao {
         s.recargaAte = agora + RECARGA;
         s.semQuedaAte = agora + 120;
         s.passos = 0;
+        s.chao = p.posY;
         p.getEntityData().setBoolean("comboAtivo", false);
         p.getEntityData().setBoolean("kusabiNoAr", true);
         p.stopActiveHand();
@@ -222,7 +223,7 @@ public class KusabiTrovao {
             s.dx = -Math.sin(rad);
             s.dz = Math.cos(rad);
             s.x = p.posX;
-            s.y = p.posY + 0.9D;
+            s.y = s.chao + 1.1D; // na altura do peito de quem esta no chao
             s.z = p.posZ;
             s.passos = 20;
             s.atingidos.clear();
@@ -254,7 +255,7 @@ public class KusabiTrovao {
             double ax = alvo.posX - s.x, az = alvo.posZ - s.z;
             double frente = ax * s.dx + az * s.dz, lado = az * s.dx - ax * s.dz;
             if (Math.abs(frente) > 1.4D || Math.abs(lado) > meia + alvo.width / 2
-                    || alvo.posY > s.y + 1.5D || alvo.posY + alvo.height < s.y - 1.5D
+                    || alvo.posY > s.y + 3D || alvo.posY + alvo.height < s.y - 3D
                     || !s.atingidos.add(alvo.getEntityId())) continue;
             if (alvo.attackEntityFrom(new EntityDamageSourceIndirect("kusabiTrovao", null, p), DANO)) {
                 KusabiMod.Postura.somar(alvo, 50F);

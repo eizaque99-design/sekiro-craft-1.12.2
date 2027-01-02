@@ -174,6 +174,8 @@ public class KusabiAnim {
         });
     }
 
+    private static long trovaoAte; // janela do segundo clique do trovao
+
     @SubscribeEvent
     public static void clique(MouseEvent e) {
         Minecraft mc = Minecraft.getMinecraft();
@@ -183,11 +185,13 @@ public class KusabiAnim {
                 || KusabiBracoCliente.caido(p)) return;
 
         // defendendo com a Kusabimaru, o clique esquerdo saca a Lamina Mortal
-        if (p.isHandActive() && p.getActiveItemStack().getItem() == KusabiMod.KUSABIMARU
-                && p.getHeldItemMainhand().getItem() == KusabiMod.KUSABIMARU) {
+        // (na Shirasaya, o mesmo gesto prepara o Trovao de Tomoe)
+        if (p.isHandActive() && p.getActiveItemStack().getItem() instanceof KusabiMod.ItemKusabimaru
+                && p.getHeldItemMainhand().getItem() instanceof KusabiMod.ItemKusabimaru) {
             e.setCanceled(true);
             if (p.getHeldItemMainhand().getItem() == KusabiShirasaya.SHIRASAYA) {
                 KusabiExtras.rede.sendToServer(new KusabiTrovao.Pedido());
+                trovaoAte = mc.world.getTotalWorldTime() + KusabiTrovao.JANELA;
             } else {
                 KusabiExtras.rede.sendToServer(new KusabiHabilidades.Acao(3));
             }
@@ -199,7 +203,9 @@ public class KusabiAnim {
         RayTraceResult mira = mc.objectMouseOver;
         int alvo = -1;
         if (mira != null) {
-            if (mira.typeOfHit == RayTraceResult.Type.BLOCK) return; // minerar continua normal
+            boolean trovao = p.getHeldItemMainhand().getItem() == KusabiShirasaya.SHIRASAYA
+                    && mc.world.getTotalWorldTime() <= trovaoAte;
+            if (mira.typeOfHit == RayTraceResult.Type.BLOCK && !trovao) return; // minerar continua normal
             if (mira.typeOfHit == RayTraceResult.Type.ENTITY) {
                 if (!(mira.entityHit instanceof EntityLivingBase)) return;
                 alvo = mira.entityHit.getEntityId();
