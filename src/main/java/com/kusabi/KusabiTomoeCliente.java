@@ -50,6 +50,10 @@ public class KusabiTomoeCliente {
         azul = MathHelper.clamp(azul + (perto != null ? 0.012F : -0.02F), 0F, 1F);
     }
 
+    static boolean emBatalha() {
+        return perto != null;
+    }
+
     @SubscribeEvent
     public static void ceu(EntityViewRenderEvent.FogColors e) {
         if (azul <= 0F) return;
@@ -159,6 +163,7 @@ public class KusabiTomoeCliente {
             pose(bipedLeftArm, -0.35F - onda, -0.2F, -0.45F, 1F);
 
             float k = t.ataqueCliente + (idade - t.ticksExisted);
+            if (t.ataque() != KusabiTomoe.KIRIN) k *= t.fase() == 2 ? 1.5F : 1.25F;
             if (t.entrando() > 0) {
                 // suspensa: recolhida, como se dormisse no vento
                 float solta = t.entrando() > KusabiTomoe.DESCIDA ? 1F : t.entrando() / (float) KusabiTomoe.DESCIDA;

@@ -143,6 +143,7 @@ public class KusabiTomoe extends EntityMob {
         dataManager.set(FASE, 2);
         getEntityAttribute(SharedMonsterAttributes.MAX_HEALTH).setBaseValue(380D);
         setHealth(getMaxHealth());
+        getEntityAttribute(SharedMonsterAttributes.MOVEMENT_SPEED).setBaseValue(0.48D);
         getEntityData().setFloat("postura", 0F);
         comecar(NADA);
         dataManager.set(ENTRANDO, 100);
@@ -191,7 +192,7 @@ public class KusabiTomoe extends EntityMob {
     protected void applyEntityAttributes() {
         super.applyEntityAttributes();
         getEntityAttribute(SharedMonsterAttributes.MAX_HEALTH).setBaseValue(320D);
-        getEntityAttribute(SharedMonsterAttributes.MOVEMENT_SPEED).setBaseValue(0.32D);
+        getEntityAttribute(SharedMonsterAttributes.MOVEMENT_SPEED).setBaseValue(0.40D);
         getEntityAttribute(SharedMonsterAttributes.FOLLOW_RANGE).setBaseValue(40D);
         getEntityAttribute(SharedMonsterAttributes.KNOCKBACK_RESISTANCE).setBaseValue(0.8D);
         getEntityAttribute(SharedMonsterAttributes.ARMOR).setBaseValue(6D);
@@ -300,7 +301,10 @@ public class KusabiTomoe extends EntityMob {
         }
         EntityLivingBase alvo = getAttackTarget();
         if (ataque() != NADA) {
-            executar(alvo);
+            // os golpes andam mais rapido que o relogio; o KIRIN ja e rapido
+            int agora = ataque();
+            int passos = agora == KIRIN ? 1 : ticksExisted % (fase() == 2 ? 2 : 4) == 0 ? 2 : 1;
+            for (int i = 0; i < passos && ataque() == agora; i++) executar(alvo);
         } else if (alvo != null && alvo.isEntityAlive() && defesa == 0) {
             escolher(alvo);
         }
@@ -435,7 +439,7 @@ public class KusabiTomoe extends EntityMob {
         }
         if (tempo >= DURACAO[a]) {
             comecar(NADA);
-            descanso = a == ESQUIVA ? 0 : fase() == 2 ? 8 : getHealth() < getMaxHealth() / 2F ? 10 : 22;
+            descanso = a == ESQUIVA ? 0 : fase() == 2 ? 3 : getHealth() < getMaxHealth() / 2F ? 6 : 13;
             // na segunda fase ela salta para longe depois de atacar de perto
             if (fase() == 2 && a != ESQUIVA && alvo != null && getDistance(alvo) < 7F && rand.nextInt(3) > 0) {
                 esquivar(alvo);
@@ -450,7 +454,7 @@ public class KusabiTomoe extends EntityMob {
         ondaX = posX + ondaDx;
         ondaY = Math.floor(posY + 0.1D);
         ondaZ = posZ + ondaDz;
-        ondaPassos = 24;
+        ondaPassos = 34;
         ondaAtingidos.clear();
         playSound(SoundEvents.ENTITY_LIGHTNING_IMPACT, 3F, 0.5F);
         playSound(SoundEvents.ENTITY_GENERIC_EXPLODE, 2F, 1.3F);
@@ -463,24 +467,45 @@ public class KusabiTomoe extends EntityMob {
         ondaX += ondaDx;
         ondaZ += ondaDz;
         WorldServer ws = (WorldServer) world;
-        for (double h = 0D; h <= 6D; h += 0.4D) {
-            double curva = Math.sin(Math.PI * h / 6D) * 1.4D;
-            ws.spawnParticle(EnumParticleTypes.END_ROD, ondaX + ondaDx * curva, ondaY + h,
-                    ondaZ + ondaDz * curva, 2, 0.1D, 0.1D, 0.1D, 0D);
+        // crista branca com agua azul por tras, espirrando para os lados
+        for (double h = 0D; h <= 9D; h += 0.5D) {
+            double curva = Math.sin(Math.PI * h / 9D) * 2D;
+            double px = ondaX + ondaDx * curva, pz = ondaZ + ondaDz * curva;
+            ws.spawnParticle(EnumParticleTypes.END_ROD, px, ondaY + h, pz, 1, 0.05D, 0.1D, 0.05D, 0D);
+            ws.spawnParticle(EnumParticleTypes.WATER_SPLASH, px - ondaDx * 0.6D, ondaY + h,
+                    pz - ondaDz * 0.6D, 5, 0.25D, 0.2D, 0.25D, 0.1D);
+            // poeira com a cor do bloco de agua: o corpo azul da onda
+            ws.spawnParticle(EnumParticleTypes.BLOCK_CRACK, px - ondaDx, ondaY + h, pz - ondaDz, 2,
+                    0.2D, 0.2D, 0.2D, 0.02D, net.minecraft.block.Block.getStateId(
+                            net.minecraft.init.Blocks.WATER.getDefaultState()));
         }
-        ws.spawnParticle(EnumParticleTypes.EXPLOSION_LARGE, ondaX, ondaY + 0.5D, ondaZ, 1, 0D, 0D, 0D, 0D);
+        for (int lado = -1; lado <= 1; lado += 2) {
+            ws.spawnParticle(EnumParticleTypes.WATER_SPLASH, ondaX - ondaDz * lado * 2D, ondaY + 0.2D,
+                    ondaZ + ondaDx * lado * 2D, 20, 0.6D, 0.1D, 0.6D, 0.3D);
+        }
+        if (ondaPassos % 4 == 0) {
+            world.playSound(null, ondaX, ondaY, ondaZ, SoundEvents.ENTITY_GENERIC_SPLASH,
+                    getSoundCategory(), 2F, 0.6F);
+            ws.spawnParticle(EnumParticleTypes.EXPLOSION_HUGE, ondaX, ondaY + 1D, ondaZ, 1, 0D, 0D, 0D, 0D);
+        }
         for (EntityPlayer p : world.playerEntities) {
             double dx = p.posX - ondaX, dz = p.posZ - ondaZ;
-            if (dx * dx + dz * dz < 3.2D && p.posY > ondaY - 2D && p.posY < ondaY + 6D
+            if (dx * dx + dz * dz < 9D && p.posY > ondaY - 4D && p.posY < ondaY + 9D
                     && !ondaAtingidos.contains(p)) {
                 ondaAtingidos.add(p);
                 p.attackEntityFrom(new DamageSource("kusabiOnda"), 16F); // nao da para bloquear
             }
         }
-        if (!KusabiConfig.ogroDestroi
-                || !net.minecraftforge.event.ForgeEventFactory.getMobGriefingEvent(world, this)) return;
-        for (int lado = -1; lado <= 1; lado++) {
-            for (int y = lado == 0 ? -1 : 0; y <= (lado == 0 ? 6 : 3); y++) {
+        if (KusabiConfig.ogroDestroi
+                && net.minecraftforge.event.ForgeEventFactory.getMobGriefingEvent(world, this)) rasgar(ws);
+    }
+
+    /** Vala larga e alta por onde a onda passa, com entulho voando nas bordas. */
+    private void rasgar(WorldServer ws) {
+        int voando = 0;
+        for (int lado = -4; lado <= 4; lado++) {
+            int longe = Math.abs(lado);
+            for (int y = longe <= 1 ? -3 : longe <= 2 ? -1 : 0; y <= 10 - longe; y++) {
                 net.minecraft.util.math.BlockPos pos = new net.minecraft.util.math.BlockPos(
                         ondaX - ondaDz * lado, ondaY + y, ondaZ + ondaDx * lado);
                 if (!world.isBlockLoaded(pos)) continue;
@@ -488,23 +513,19 @@ public class KusabiTomoe extends EntityMob {
                 float dureza = estado.getBlockHardness(world, pos);
                 if (world.isAirBlock(pos) || estado.getMaterial().isLiquid() || dureza < 0F || dureza > 10F
                         || estado.getBlock().hasTileEntity(estado)) continue;
-                world.setBlockToAir(pos);
-            }
-        }
-    }
-
-    /** Acerta os jogadores no alcance; frente = -1 acerta em volta. */
-    private void corte(double alcance, float forca, double frente) {
-        playSound(SoundEvents.ENTITY_PLAYER_ATTACK_SWEEP, 1.2F, 1.4F);
-        particulas(EnumParticleTypes.SWEEP_ATTACK, 2, 0.8D);
-        double fx = -Math.sin(Math.toRadians(rotationYaw)), fz = Math.cos(Math.toRadians(rotationYaw));
-        for (EntityPlayer p : world.playerEntities) {
-            double dx = p.posX - posX, dz = p.posZ - posZ, d = Math.sqrt(dx * dx + dz * dz);
-            if (!p.isEntityAlive() || d > alcance || Math.abs(p.posY - posY) > 2.5D
-                    || d > 0.5D && (dx * fx + dz * fz) / d < frente) continue;
-            // dano de mob: pode ser defendido e aparado
-            if (p.attackEntityFrom(DamageSource.causeMobDamage(this), 5F * forca)) {
-                particulas(EnumParticleTypes.CRIT_MAGIC, 10, 0.6D);
+                world.setBlockState(pos, net.minecraft.init.Blocks.AIR.getDefaultState(), 2);
+                // poucos pedacos voando, para nao pesar
+                if (voando < 2 && longe >= 3 && estado.isFullCube() && rand.nextInt(6) == 0) {
+                    net.minecraft.entity.item.EntityFallingBlock e = new net.minecraft.entity.item.EntityFallingBlock(
+                            world, pos.getX() + 0.5D, pos.getY() + 0.2D, pos.getZ() + 0.5D, estado);
+                    e.fallTime = 1;
+                    e.shouldDropItem = false;
+                    e.motionX = -ondaDz * lado * 0.12D;
+                    e.motionZ = ondaDx * lado * 0.12D;
+                    e.motionY = 0.5D + rand.nextDouble() * 0.3D;
+                    world.spawnEntity(e);
+                    voando++;
+                }
             }
         }
     }

@@ -1,0 +1,6 @@
+{
+  "musica.tomoe": {
+    "category": "record",
+    "sounds": [ { "name": "kusabi:tomoe_batalha", "stream": true } ]
+  }
+}
