@@ -9,9 +9,15 @@ jobs:
         with:
           distribution: temurin
           java-version: '8'
+      # reaproveita o que ja foi baixado em compilacoes anteriores
+      - uses: actions/cache/restore@v4
+        with:
+          path: ~/.gradle
+          key: gradle-forge-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: gradle-forge-
       - name: Baixar o MDK do Forge
         run: |
-          curl -fL -o mdk.zip https://maven.minecraftforge.net/net/minecraftforge/forge/1.12.2-14.23.5.2860/forge-1.12.2-14.23.5.2860-mdk.zip
+          curl -fL --retry 5 --retry-delay 20 --retry-all-errors -o mdk.zip https://maven.minecraftforge.net/net/minecraftforge/forge/1.12.2-14.23.5.2860/forge-1.12.2-14.23.5.2860-mdk.zip
           unzip -q mdk.zip -d mdk
           rm -rf mdk/src
           cp -r src mdk/src
@@ -19,7 +25,29 @@ jobs:
         run: |
           cd mdk
           chmod +x gradlew
-          ./gradlew build --no-daemon --stacktrace
+          for tentativa in 1 2 3 4 5; do
+            echo "=== Tentativa $tentativa ==="
+            if ./gradlew build --no-daemon --stacktrace \
+                -Dorg.gradle.internal.http.connectionTimeout=120000 \
+                -Dorg.gradle.internal.http.socketTimeout=120000 2>&1 | tee saida.log; then
+              exit 0
+            fi
+            # erro no codigo nao se resolve repetindo
+            if grep -q "Compilation failed" saida.log; then
+              grep -B1 -A3 "error:" saida.log
+              exit 1
+            fi
+            echo "Falha de download. Tentando de novo em 60 segundos..."
+            sleep 60
+          done
+          exit 1
+        shell: bash
+      # guarda os downloads mesmo se algo falhar
+      - uses: actions/cache/save@v4
+        if: always()
+        with:
+          path: ~/.gradle
+          key: gradle-forge-${{ github.run_id }}-${{ github.run_attempt }}
       - uses: actions/upload-artifact@v4
         with:
           name: kusabimaru-jar
