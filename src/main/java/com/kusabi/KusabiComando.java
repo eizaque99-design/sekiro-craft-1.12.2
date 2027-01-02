@@ -18,7 +18,7 @@ public class KusabiComando extends CommandBase {
 
     @Override
     public String getUsage(ICommandSender sender) {
-        return "/kusabi <castelo|vila|santuario|posto|localizar|ogro|braco|templo>  |  /kusabi gerar <pagode|torre|portao|samurai>";
+        return "/kusabi <castelo|vila|santuario|posto|localizar|ogro|tomoe|braco|templo>  |  /kusabi gerar <pagode|torre|portao|samurai>";
     }
 
     @Override
@@ -29,6 +29,14 @@ public class KusabiComando extends CommandBase {
     @Override
     public void execute(MinecraftServer server, ICommandSender sender, String[] args)
             throws CommandException {
+        if (args.length == 1 && "tomoe".equalsIgnoreCase(args[0])) {
+            net.minecraft.entity.Entity quem = sender.getCommandSenderEntity();
+            if (quem == null) throw new CommandException("Use este comando como jogador.");
+            net.minecraft.util.EnumFacing f = quem.getHorizontalFacing();
+            net.minecraft.util.math.BlockPos alvo = quem.getPosition().offset(f, 8);
+            KusabiTomoe.invocar(quem.world, alvo.getX() + 0.5D, quem.posY, alvo.getZ() + 0.5D);
+            return;
+        }
         // castelo, vila, santuario, posto, localizar, ogro e braco
         if (args.length == 1 && !"templo".equalsIgnoreCase(args[0])) {
             new KusabiConstrucoes.Comando().execute(server, sender, args);

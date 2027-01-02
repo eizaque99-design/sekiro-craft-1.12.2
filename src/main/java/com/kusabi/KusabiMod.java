@@ -38,7 +38,7 @@ import net.minecraftforge.fml.relauncher.SideOnly;
 import net.minecraftforge.fml.common.registry.GameRegistry;
 import net.minecraftforge.fml.common.registry.EntityRegistry;
 
-@Mod(modid = KusabiMod.ID, name = "Kusabimaru", version = "1.9")
+@Mod(modid = KusabiMod.ID, name = "Kusabimaru", version = "2.0")
 @Mod.EventBusSubscriber(modid = KusabiMod.ID)
 public class KusabiMod {
     public static final String ID = "kusabi";
@@ -213,7 +213,8 @@ public class KusabiMod {
         }
 
         public static float max(EntityLivingBase ent) {
-            return ent instanceof EntityPlayer ? MAX_JOGADOR : MAX;
+            return ent instanceof EntityPlayer ? MAX_JOGADOR
+                    : ent instanceof KusabiTomoe ? KusabiTomoe.POSTURA_MAXIMA : MAX;
         }
 
         public static boolean quebrada(Entity ent) {
@@ -262,6 +263,12 @@ public class KusabiMod {
 
         if (atacante != null && atacante != alvo && Postura.quebrada(atacante)) {
             e.setCanceled(true);
+            return;
+        }
+        if (alvo instanceof KusabiTomoe && atacante instanceof EntityPlayer
+                && e.getSource().getImmediateSource() == atacante && !e.getSource().isExplosion()
+                && ((KusabiTomoe) alvo).defender((EntityPlayer) atacante)) {
+            e.setCanceled(true); // esquivado, bloqueado ou aparado
             return;
         }
         if (alvo instanceof EntitySamuraiErrante && atacante instanceof EntityPlayer

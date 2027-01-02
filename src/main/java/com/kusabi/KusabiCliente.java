@@ -153,7 +153,7 @@ public class KusabiCliente {
     public static void sobreOMob(RenderLivingEvent.Specials.Post e) {
         Minecraft mc = Minecraft.getMinecraft();
         EntityLivingBase ent = e.getEntity();
-        if (ent == mc.player || !combatente(ent)) return;
+        if (ent == mc.player || ent instanceof KusabiTomoe || !combatente(ent)) return; // a chefe tem barras proprias
         KusabiExtras.Estado s = estados.get(ent.getEntityId());
         boolean samurai = ent instanceof EntitySamuraiErrante;
         boolean barra = s != null && (s.postura > 0 || s.quebrada);
